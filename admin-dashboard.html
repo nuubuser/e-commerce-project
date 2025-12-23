@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - E-Shop</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">E-Shop Admin</a>
+            <div class="nav-menu">
+                <a href="index.html"><i class="fas fa-store"></i> Kembali ke Toko</a>
+                <a href="#" id="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+        <div class="admin-header">
+            <h1><i class="fas fa-cog"></i> Dashboard Admin</h1>
+            <p>Kelola produk, pesanan, dan pembayaran</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+            <button class="tab-btn" data-tab="products">Kelola Produk</button>
+            <button class="tab-btn" data-tab="orders">Kelola Pesanan</button>
+            <button class="tab-btn" data-tab="payments">Metode Pembayaran</button>
+            <button class="tab-btn" data-tab="add-product">Tambah Produk</button>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content" style="display: block;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Produk</h3>
+                    <p id="total-products">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Pesanan Hari Ini</h3>
+                    <p id="today-orders">0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Pendapatan Bulan Ini</h3>
+                    <p id="monthly-revenue">Rp 0</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Pelanggan</h3>
+                    <p id="total-customers">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kelola Produk Tab -->
+        <div id="products" class="tab-content">
+            <h2>Daftar Produk</h2>
+            <div class="product-list" id="admin-product-list">
+                <!-- Produk akan dimuat via JavaScript -->
+            </div>
+        </div>
+
+        <!-- Kelola Pesanan Tab -->
+        <div id="orders" class="tab-content">
+            <h2>Daftar Pesanan</h2>
+            <div class="order-list" id="admin-order-list">
+                <!-- Pesanan akan dimuat via JavaScript -->
+            </div>
+        </div>
+
+        <!-- Metode Pembayaran Tab -->
+        <div id="payments" class="tab-content">
+            <h2>Kelola Metode Pembayaran</h2>
+            <div class="admin-form">
+                <h3>Tambah Metode Pembayaran Baru</h3>
+                <div class="form-group">
+                    <label>Jenis Pembayaran</label>
+                    <select id="payment-type">
+                        <option value="bank">Transfer Bank</option>
+                        <option value="qris">QRIS</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nama</label>
+                    <input type="text" id="payment-name" placeholder="Contoh: BCA, QRIS Toko, dll">
+                </div>
+                <div class="form-group">
+                    <label>Nomor Rekening/Informasi</label>
+                    <input type="text" id="payment-account" placeholder="Nomor rekening atau informasi lainnya">
+                </div>
+                <div class="form-group" id="qr-upload-group">
+                    <label>Upload QR Code (hanya untuk QRIS)</label>
+                    <input type="file" id="payment-qr" accept="image/*">
+                </div>
+                <button class="btn" id="add-payment-method">Tambah Metode</button>
+            </div>
+
+            <div class="payment-methods-list" id="payment-methods-list">
+                <!-- Daftar metode pembayaran -->
+            </div>
+        </div>
+
+        <!-- Tambah Produk Tab -->
+        <div id="add-product" class="tab-content">
+            <h2>Tambah Produk Baru</h2>
+            <form class="admin-form" id="add-product-form">
+                <div class="form-group">
+                    <label>Nama Produk</label>
+                    <input type="text" id="product-name" placeholder="Nama produk" required>
+                </div>
+                <div class="form-group">
+                    <label>Harga (Rp)</label>
+                    <input type="number" id="product-price" placeholder="Harga" required>
+                </div>
+                <div class="form-group">
+                    <label>Stok</label>
+                    <input type="number" id="product-stock" placeholder="Jumlah stok" required>
+                </div>
+                <div class="form-group">
+                    <label>Kategori</label>
+                    <select id="product-category">
+                        <option value="elektronik">Elektronik</option>
+                        <option value="fashion">Fashion</option>
+                        <option value="rumah-tangga">Rumah Tangga</option>
+                        <option value="olahraga">Olahraga</option>
+                        <option value="hobi">Hobi</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Deskripsi</label>
+                    <textarea id="product-description" placeholder="Deskripsi produk"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Gambar Produk</label>
+                    <input type="file" id="product-image" accept="image/*">
+                </div>
+                <button type="submit" class="btn">Tambah Produk</button>
+            </form>
+
+            <!-- Edit Product Form (hidden by default) -->
+            <div id="edit-product-form" style="display: none;">
+                <h2>Edit Produk</h2>
+                <form class="admin-form" id="update-product-form">
+                    <input type="hidden" id="edit-product-id">
+                    <div class="form-group">
+                        <label>Nama Produk</label>
+                        <input type="text" id="edit-product-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Harga (Rp)</label>
+                        <input type="number" id="edit-product-price" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Stok</label>
+                        <input type="number" id="edit-product-stock" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Deskripsi</label>
+                        <textarea id="edit-product-description"></textarea>
+                    </div>
+                    <button type="submit" class="btn">Update Produk</button>
+                    <button type="button" class="btn btn-outline" id="cancel-edit">Batal</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/firebase-config.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

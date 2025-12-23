@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Setup Super Admin</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+</head>
+<body>
+    <h1>Setup Super Admin</h1>
+    
+    <div>
+        <label>Email:</label>
+        <input type="email" id="email" value="superadmin@eshop.com">
+    </div>
+    
+    <div>
+        <label>Password:</label>
+        <input type="password" id="password" value="SuperAdmin123!">
+    </div>
+    
+    <button onclick="createSuperAdmin()">Create Super Admin</button>
+    
+    <script src="js/firebase-config.js"></script>
+    <script>
+        function createSuperAdmin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    
+                    // Create super admin in Firestore
+                    return db.collection('users').doc(user.uid).set({
+                        name: 'Super Admin',
+                        email: email,
+                        role: 'super_admin',
+                        level: 'super_admin',
+                        permissions: {
+                            products: true,
+                            orders: true,
+                            payments: true,
+                            users: true,
+                            reports: true,
+                            create_admin: true
+                        },
+                        status: 'active',
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+                })
+                .then(() => {
+                    alert('Super Admin created successfully!');
+                    console.log('Super Admin credentials:');
+                    console.log('Email:', email);
+                    console.log('Password:', password);
+                    
+                    // Auto login
+                    return auth.signInWithEmailAndPassword(email, password);
+                })
+                .then(() => {
+                    window.location.href = 'admin.html';
+                })
+                .catch((error) => {
+                    console.error('Error:', error);
+                    alert('Error: ' + error.message);
+                });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wishlist - E-Shop</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">E-Shop</a>
+            
+            <div class="nav-menu">
+                <a href="index.html"><i class="fas fa-home"></i> Beranda</a>
+                <a href="cart.html"><i class="fas fa-shopping-cart"></i> Keranjang <span class="cart-count">0</span></a>
+                <a href="wishlist.html" class="active"><i class="fas fa-heart"></i> Wishlist</a>
+                <div class="dropdown">
+                    <a href="#" class="user-dropdown"><i class="fas fa-user"></i> Akun</a>
+                    <div class="dropdown-content">
+                        <a href="#" id="login-btn">Login</a>
+                        <a href="#" id="register-btn">Register</a>
+                        <a href="#" id="logout-btn" style="display:none;">Logout</a>
+                        <a href="order-tracking.html">Lacak Pesanan</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div style="max-width: 1200px; margin: 2rem auto; padding: 0 20px; text-align: center;">
+        <h1>Wishlist</h1>
+        <p>Halaman ini akan menampilkan produk yang Anda simpan di wishlist.</p>
+        <p>Fitur wishlist sedang dalam pengembangan.</p>
+        <a href="index.html" class="btn">Kembali ke Beranda</a>
+    </div>
+
+    <script src="js/firebase-config.js"></script>
+    <script>
+        // Basic auth check
+        auth.onAuthStateChanged((user) => {
+            const loginBtn = document.getElementById('login-btn');
+            const registerBtn = document.getElementById('register-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            
+            if (user) {
+                if (loginBtn) loginBtn.style.display = 'none';
+                if (registerBtn) registerBtn.style.display = 'none';
+                if (logoutBtn) logoutBtn.style.display = 'block';
+            } else {
+                if (loginBtn) loginBtn.style.display = 'block';
+                if (registerBtn) registerBtn.style.display = 'block';
+                if (logoutBtn) logoutBtn.style.display = 'none';
+            }
+        });
+        
+        // Logout handler
+        const logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', function() {
+                auth.signOut().then(() => {
+                    alert('Logout berhasil!');
+                    location.reload();
+                });
+            });
+        }
+    </script>
+</body>
+</html>

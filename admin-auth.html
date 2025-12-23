@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Authentication - E-Shop</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-functions.js"></script>
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        
+        .auth-box {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+        
+        .auth-header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .auth-header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        
+        .auth-header p {
+            margin: 10px 0 0;
+            opacity: 0.8;
+        }
+        
+        .security-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #e74c3c;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .auth-content {
+            padding: 40px;
+        }
+        
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .auth-tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #666;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        
+        .auth-tab.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+        
+        .auth-form {
+            display: none;
+        }
+        
+        .auth-form.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .input-with-icon {
+            position: relative;
+        }
+        
+        .input-with-icon i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+        }
+        
+        .input-with-icon input,
+        .input-with-icon select {
+            width: 100%;
+            padding: 15px 15px 15px 45px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .input-with-icon input:focus,
+        .input-with-icon select:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .auth-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        
+        .auth-btn:hover {
+            background: linear-gradient(135deg, #2980b9, #1c6ea4);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+        
+        .auth-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .auth-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .auth-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .auth-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .auth-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        .password-strength {
+            margin-top: 5px;
+            height: 5px;
+            border-radius: 3px;
+            overflow: hidden;
+            background: #eee;
+        }
+        
+        .password-strength-bar {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .strength-weak { background: #e74c3c; }
+        .strength-fair { background: #f39c12; }
+        .strength-good { background: #3498db; }
+        .strength-strong { background: #27ae60; }
+        
+        .auth-footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .auth-footer a {
+            color: #3498db;
+            text-decoration: none;
+        }
+        
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+        
+        .admin-only {
+            background: #fff8e1;
+            border: 2px dashed #f39c12;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .admin-only i {
+            color: #f39c12;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        
+        .two-factor {
+            background: #f0f8ff;
+            border: 2px solid #3498db;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .qr-code-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .qr-code-placeholder {
+            width: 200px;
+            height: 200px;
+            background: #f5f5f5;
+            border: 1px dashed #ddd;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+        }
+        
+        @media (max-width: 576px) {
+            .auth-content {
+                padding: 20px;
+            }
+            
+            .auth-header {
+                padding: 20px;
+            }
+            
+            .auth-header h1 {
+                font-size: 20px;
+            }
+        }
+        
+        .password-toggle {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-box">
+            <div class="auth-header">
+                <div class="security-badge">
+                    <i class="fas fa-shield-alt"></i> SECURE
+                </div>
+                <h1><i class="fas fa-user-shield"></i> Admin Authentication</h1>
+                <p>Super Admin Access Only</p>
+            </div>
+            
+            <div class="auth-content">
+                <!-- Super Admin Login Form -->
+                <div id="super-admin-login" class="auth-form active">
+                    <div class="admin-only">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3>Super Admin Access Required</h3>
+                        <p>Hanya super admin yang dapat membuat admin baru</p>
+                    </div>
+                    
+                    <div class="auth-message" id="super-admin-message"></div>
+                    
+                    <form id="superAdminForm">
+                        <div class="form-group">
+                            <label>Super Admin Email</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-user-shield"></i>
+                                <input type="email" id="super-admin-email" placeholder="superadmin@eshop.com" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Super Admin Password</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" id="super-admin-password" placeholder="Password super admin" required>
+                                <button type="button" class="password-toggle" onclick="togglePassword('super-admin-password')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>2FA Code (Optional)</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-key"></i>
+                                <input type="text" id="super-admin-2fa" placeholder="6-digit code (jika ada)">
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="auth-btn" id="super-admin-btn">
+                            <i class="fas fa-sign-in-alt"></i> Login as Super Admin
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Create Admin Form (hidden by default) -->
+                <div id="create-admin-form" class="auth-form">
+                    <div class="auth-message" id="create-admin-message"></div>
+                    
+                    <form id="createAdminForm">
+                        <h3 style="color: #2c3e50; margin-bottom: 20px;">
+                            <i class="fas fa-user-plus"></i> Create New Admin Account
+                        </h3>
+                        
+                        <div class="form-group">
+                            <label>Admin Full Name</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-user"></i>
+                                <input type="text" id="new-admin-name" placeholder="Nama lengkap admin" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Admin Email</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-envelope"></i>
+                                <input type="email" id="new-admin-email" placeholder="admin@eshop.com" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Admin Password</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" id="new-admin-password" placeholder="Minimal 8 karakter" required 
+                                       onkeyup="checkPasswordStrength(this.value)">
+                                <button type="button" class="password-toggle" onclick="togglePassword('new-admin-password')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                            <div class="password-strength">
+                                <div class="password-strength-bar" id="password-strength-bar"></div>
+                            </div>
+                            <div style="font-size: 12px; color: #666; margin-top: 5px;" id="password-strength-text">
+                                Password strength: None
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Confirm Password</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-lock"></i>
+                                <input type="password" id="new-admin-confirm" placeholder="Ulangi password" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Admin Level</label>
+                            <div class="input-with-icon">
+                                <i class="fas fa-layer-group"></i>
+                                <select id="new-admin-level" required>
+                                    <option value="">Pilih level admin</option>
+                                    <option value="admin">Admin Biasa</option>
+                                    <option value="super_admin">Super Admin</option>
+                                    <option value="content_admin">Content Admin</option>
+                                    <option value="order_admin">Order Admin</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Permissions</label>
+                            <div style="border: 1px solid #ddd; border-radius: 8px; padding: 15px;">
+                                <div style="margin-bottom: 10px;">
+                                    <input type="checkbox" id="perm-products" checked>
+                                    <label for="perm-products">Kelola Produk</label>
+                                </div>
+                                <div style="margin-bottom: 10px;">
+                                    <input type="checkbox" id="perm-orders" checked>
+                                    <label for="perm-orders">Kelola Pesanan</label>
+                                </div>
+                                <div style="margin-bottom: 10px;">
+                                    <input type="checkbox" id="perm-payments" checked>
+                                    <label for="perm-payments">Kelola Pembayaran</label>
+                                </div>
+                                <div style="margin-bottom: 10px;">
+                                    <input type="checkbox" id="perm-users">
+                                    <label for="perm-users">Kelola User</label>
+                                </div>
+                                <div>
+                                    <input type="checkbox" id="perm-reports">
+                                    <label for="perm-reports">Akses Laporan</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="auth-btn" id="create-admin-btn">
+                            <i class="fas fa-save"></i> Create Admin Account
+                        </button>
+                        
+                        <button type="button" class="auth-btn" style="background: #95a5a6; margin-top: 10px;" 
+                                onclick="goBackToLogin()">
+                            <i class="fas fa-arrow-left"></i> Back to Login
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Success Screen -->
+                <div id="success-screen" class="auth-form" style="text-align: center;">
+                    <div style="font-size: 60px; color: #27ae60; margin-bottom: 20px;">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    
+                    <h2 style="color: #27ae60;">Admin Created Successfully!</h2>
+                    
+                    <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                        <h4>Admin Credentials:</h4>
+                        <div style="text-align: left; margin-top: 15px;">
+                            <p><strong>Name:</strong> <span id="created-admin-name"></span></p>
+                            <p><strong>Email:</strong> <span id="created-admin-email"></span></p>
+                            <p><strong>Password:</strong> <span id="created-admin-password"></span></p>
+                            <p><strong>Level:</strong> <span id="created-admin-level"></span></p>
+                            <p><strong>Admin ID:</strong> <span id="created-admin-id"></span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="auth-warning" style="text-align: left;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Important:</strong> Simpan informasi ini di tempat yang aman. 
+                        Password tidak akan ditampilkan lagi.
+                    </div>
+                    
+                    <div style="margin-top: 30px;">
+                        <button class="auth-btn" onclick="window.location.href='admin.html'">
+                            <i class="fas fa-tachometer-alt"></i> Go to Admin Dashboard
+                        </button>
+                        
+                        <button class="auth-btn" style="background: #95a5a6; margin-top: 10px;" 
+                                onclick="createAnotherAdmin()">
+                            <i class="fas fa-plus"></i> Create Another Admin
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="auth-footer">
+                    <p>
+                        <i class="fas fa-info-circle"></i> 
+                        Hanya untuk keperluan sistem administrator
+                    </p>
+                    <p>
+                        <a href="index.html"><i class="fas fa-home"></i> Back to Home</a> | 
+                        <a href="admin.html"><i class="fas fa-tachometer-alt"></i> Admin Login</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/firebase-config.js"></script>
+    <script>
+        // Inisialisasi
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            checkForSuperAdmin();
+        });
+        
+        // Super admin credentials (hardcoded for initial setup)
+        // In production, store this in environment variables or Firebase Config
+        const SUPER_ADMINS = [
+            {
+                email: "superadmin@eshop.com",
+                password: "Super@Admin123",
+                name: "Super Admin",
+                level: "super_admin"
+            }
+        ];
+        
+        let currentSuperAdmin = null;
+        
+        function setupEventListeners() {
+            // Super admin form submission
+            const superAdminForm = document.getElementById('superAdminForm');
+            if (superAdminForm) {
+                superAdminForm.addEventListener('submit', handleSuperAdminLogin);
+            }
+            
+            // Create admin form submission
+            const createAdminForm = document.getElementById('createAdminForm');
+            if (createAdminForm) {
+                createAdminForm.addEventListener('submit', handleCreateAdmin);
+            }
+        }
+        
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
+            input.setAttribute('type', type);
+            
+            // Update icon
+            const icon = input.parentElement.querySelector('.password-toggle i');
+            icon.className = type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+        }
+        
+        function checkPasswordStrength(password) {
+            const strengthBar = document.getElementById('password-strength-bar');
+            const strengthText = document.getElementById('password-strength-text');
+            
+            let strength = 0;
+            let text = 'None';
+            let color = '';
+            
+            if (password.length >= 8) strength += 25;
+            if (/[A-Z]/.test(password)) strength += 25;
+            if (/[0-9]/.test(password)) strength += 25;
+            if (/[^A-Za-z0-9]/.test(password)) strength += 25;
+            
+            if (strength >= 75) {
+                text = 'Strong';
+                color = 'strength-strong';
+            } else if (strength >= 50) {
+                text = 'Good';
+                color = 'strength-good';
+            } else if (strength >= 25) {
+                text = 'Fair';
+                color = 'strength-fair';
+            } else if (password.length > 0) {
+                text = 'Weak';
+                color = 'strength-weak';
+            }
+            
+            strengthBar.style.width = strength + '%';
+            strengthBar.className = 'password-strength-bar ' + color;
+            strengthText.textContent = 'Password strength: ' + text;
+        }
+        
+        function showMessage(type, message, containerId = 'super-admin-message') {
+            const messageDiv = document.getElementById(containerId);
+            messageDiv.innerHTML = message;
+            messageDiv.className = 'auth-message auth-' + type;
+            messageDiv.style.display = 'block';
+            
+            // Auto hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+        
+        function hideMessage(containerId = 'super-admin-message') {
+            document.getElementById(containerId).style.display = 'none';
+        }
+        
+        function showForm(formId) {
+            // Hide all forms
+            document.querySelectorAll('.auth-form').forEach(form => {
+                form.classList.remove('active');
+            });
+            
+            // Show selected form
+            document.getElementById(formId).classList.add('active');
+        }
+        
+        function handleSuperAdminLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('super-admin-email').value;
+            const password = document.getElementById('super-admin-password').value;
+            const twoFactorCode = document.getElementById('super-admin-2fa').value;
+            
+            // Validate
+            if (!email || !password) {
+                showMessage('error', 'Please enter email and password');
+                return;
+            }
+            
+            // Check if super admin exists in Firebase
+            auth.signInWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    
+                    // Check if user has super admin role in Firestore
+                    return db.collection('users').doc(user.uid).get();
+                })
+                .then((doc) => {
+                    if (!doc.exists) {
+                        throw new Error('User data not found');
+                    }
+                    
+                    const userData = doc.data();
+                    
+                    // Check if user is super admin
+                    if (userData.role !== 'super_admin' && userData.level !== 'super_admin') {
+                        throw new Error('Access denied. Super admin privileges required.');
+                    }
+                    
+                    // Super admin authenticated
+                    currentSuperAdmin = userData;
+                    
+                    // Show create admin form
+                    showForm('create-admin-form');
+                    showMessage('success', '✅ Super admin authenticated successfully!', 'create-admin-message');
+                })
+                .catch((error) => {
+                    console.error('Super admin login error:', error);
+                    
+                    // Fallback to hardcoded super admin (for initial setup only)
+                    const hardcodedAdmin = SUPER_ADMINS.find(admin => admin.email === email && admin.password === password);
+                    
+                    if (hardcodedAdmin) {
+                        currentSuperAdmin = hardcodedAdmin;
+                        showForm('create-admin-form');
+                        showMessage('success', '✅ Super admin authenticated successfully!', 'create-admin-message');
+                        
+                        // Create super admin in Firestore if not exists
+                        createSuperAdminInFirestore(email);
+                    } else {
+                        showMessage('error', '❌ Invalid super admin credentials');
+                    }
+                });
+        }
+        
+        function createSuperAdminInFirestore(email) {
+            // Check if super admin already exists in Firestore
+            db.collection('users')
+                .where('email', '==', email)
+                .limit(1)
+                .get()
+                .then((snapshot) => {
+                    if (snapshot.empty) {
+                        // Create super admin document
+                        const superAdminData = {
+                            name: "Super Admin",
+                            email: email,
+                            role: "super_admin",
+                            level: "super_admin",
+                            permissions: {
+                                products: true,
+                                orders: true,
+                                payments: true,
+                                users: true,
+                                reports: true,
+                                create_admin: true
+                            },
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        };
+                        
+                        // Use a custom document ID or let Firestore auto-generate
+                        return db.collection('users').doc('super_admin').set(superAdminData);
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error creating super admin:', error);
+                });
+        }
+        
+        function handleCreateAdmin(e) {
+            e.preventDefault();
+            
+            if (!currentSuperAdmin) {
+                showMessage('error', '❌ Super admin authentication required', 'create-admin-message');
+                return;
+            }
+            
+            const name = document.getElementById('new-admin-name').value;
+            const email = document.getElementById('new-admin-email').value;
+            const password = document.getElementById('new-admin-password').value;
+            const confirm = document.getElementById('new-admin-confirm').value;
+            const level = document.getElementById('new-admin-level').value;
+            
+            // Validate
+            if (!name || !email || !password || !confirm || !level) {
+                showMessage('error', '❌ Please fill all required fields', 'create-admin-message');
+                return;
+            }
+            
+            if (password !== confirm) {
+                showMessage('error', '❌ Passwords do not match', 'create-admin-message');
+                return;
+            }
+            
+            if (password.length < 8) {
+                showMessage('error', '❌ Password must be at least 8 characters', 'create-admin-message');
+                return;
+            }
+            
+            // Check password strength
+            const strengthRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+            if (!strengthRegex.test(password)) {
+                showMessage('error', '❌ Password must contain uppercase, lowercase, number, and special character', 'create-admin-message');
+                return;
+            }
+            
+            // Get permissions
+            const permissions = {
+                products: document.getElementById('perm-products').checked,
+                orders: document.getElementById('perm-orders').checked,
+                payments: document.getElementById('perm-payments').checked,
+                users: document.getElementById('perm-users').checked,
+                reports: document.getElementById('perm-reports').checked
+            };
+            
+            // Disable button and show loading
+            const btn = document.getElementById('create-admin-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating Admin...';
+            
+            // 1. Create user in Firebase Authentication
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    const adminId = user.uid;
+                    
+                    // 2. Save admin data to Firestore
+                    const adminData = {
+                        name: name,
+                        email: email,
+                        role: 'admin',
+                        level: level,
+                        permissions: permissions,
+                        createdBy: currentSuperAdmin.email,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        status: 'active',
+                        lastLogin: null
+                    };
+                    
+                    return db.collection('users').doc(adminId).set(adminData);
+                })
+                .then(() => {
+                    // Success
+                    showForm('success-screen');
+                    
+                    // Display created admin info
+                    document.getElementById('created-admin-name').textContent = name;
+                    document.getElementById('created-admin-email').textContent = email;
+                    document.getElementById('created-admin-password').textContent = password;
+                    document.getElementById('created-admin-level').textContent = level;
+                    document.getElementById('created-admin-id').textContent = 'Created successfully';
+                    
+                    // Log the creation
+                    logAdminCreation(name, email, level);
+                })
+                .catch((error) => {
+                    console.error('Error creating admin:', error);
+                    
+                    let errorMessage = '❌ Failed to create admin: ';
+                    
+                    switch(error.code) {
+                        case 'auth/email-already-in-use':
+                            errorMessage += 'Email already exists';
+                            break;
+                        case 'auth/invalid-email':
+                            errorMessage += 'Invalid email format';
+                            break;
+                        case 'auth/weak-password':
+                            errorMessage += 'Password is too weak';
+                            break;
+                        case 'auth/operation-not-allowed':
+                            errorMessage += 'Operation not allowed. Contact support.';
+                            break;
+                        default:
+                            errorMessage += error.message;
+                    }
+                    
+                    showMessage('error', errorMessage, 'create-admin-message');
+                })
+                .finally(() => {
+                    // Re-enable button
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-save"></i> Create Admin Account';
+                });
+        }
+        
+        function logAdminCreation(adminName, adminEmail, level) {
+            const logData = {
+                action: 'admin_creation',
+                adminName: adminName,
+                adminEmail: adminEmail,
+                level: level,
+                createdBy: currentSuperAdmin.email,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                ipAddress: 'N/A' // In production, get from request
+            };
+            
+            db.collection('admin_logs').add(logData)
+                .catch((error) => {
+                    console.error('Error logging admin creation:', error);
+                });
+        }
+        
+        function goBackToLogin() {
+            showForm('super-admin-login');
+        }
+        
+        function createAnotherAdmin() {
+            // Reset form
+            document.getElementById('createAdminForm').reset();
+            document.getElementById('password-strength-bar').style.width = '0%';
+            document.getElementById('password-strength-text').textContent = 'Password strength: None';
+            
+            // Show create admin form
+            showForm('create-admin-form');
+        }
+        
+        function checkForSuperAdmin() {
+            // Check if any super admin exists in Firestore
+            db.collection('users')
+                .where('level', '==', 'super_admin')
+                .limit(1)
+                .get()
+                .then((snapshot) => {
+                    if (snapshot.empty) {
+                        // No super admin exists, show initial setup
+                        showInitialSetup();
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error checking super admin:', error);
+                });
+        }
+        
+        function showInitialSetup() {
+            const message = `
+                <div class="admin-only" style="background: #e8f4fc; border-color: #3498db;">
+                    <i class="fas fa-tools"></i>
+                    <h3>Initial Setup Required</h3>
+                    <p>No super admin found in the system.</p>
+                    <p>Using default super admin credentials for initial setup:</p>
+                    <p><strong>Email:</strong> superadmin@eshop.com</p>
+                    <p><strong>Password:</strong> Super@Admin123</p>
+                    <p style="font-size: 12px; color: #e74c3c;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Change these credentials immediately after first login!
+                    </p>
+                </div>
+            `;
+            
+            document.getElementById('super-admin-message').innerHTML = message;
+            document.getElementById('super-admin-message').className = 'auth-message auth-warning';
+            document.getElementById('super-admin-message').style.display = 'block';
+            
+            // Pre-fill the form
+            document.getElementById('super-admin-email').value = 'superadmin@eshop.com';
+            document.getElementById('super-admin-password').value = 'Super@Admin123';
+        }
+    </script>
+</body>
+</html>

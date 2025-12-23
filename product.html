@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detail Produk - E-Shop</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <style>
+        .product-detail-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 20px;
+        }
+        
+        .product-detail {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        
+        @media (max-width: 768px) {
+            .product-detail {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .product-images {
+            position: relative;
+        }
+        
+        .main-image {
+            width: 100%;
+            height: 400px;
+            object-fit: contain;
+            border-radius: 8px;
+            background: #f9f9f9;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+        
+        .image-thumbnails {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px 0;
+        }
+        
+        .thumbnail {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border-color 0.3s;
+        }
+        
+        .thumbnail:hover,
+        .thumbnail.active {
+            border-color: #3498db;
+        }
+        
+        .product-info {
+            padding: 10px 0;
+        }
+        
+        .product-category {
+            color: #3498db;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .product-title {
+            font-size: 2rem;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            line-height: 1.2;
+        }
+        
+        .product-rating {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .stars {
+            color: #f39c12;
+            margin-right: 10px;
+        }
+        
+        .rating-count {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .product-price {
+            font-size: 2.5rem;
+            color: #e74c3c;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        
+        .product-price .original {
+            font-size: 1.5rem;
+            color: #999;
+            text-decoration: line-through;
+            margin-right: 10px;
+        }
+        
+        .product-price .discount {
+            background: #27ae60;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 1rem;
+            margin-left: 10px;
+        }
+        
+        .product-stock {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 6px;
+        }
+        
+        .stock-available {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        
+        .stock-low {
+            color: #f39c12;
+            font-weight: bold;
+        }
+        
+        .stock-out {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .product-actions {
+            margin-bottom: 25px;
+        }
+        
+        .quantity-selector {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .quantity-label {
+            margin-right: 15px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+        
+        .quantity-control {
+            display: flex;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .qty-btn {
+            width: 40px;
+            height: 40px;
+            background: #f5f5f5;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: #333;
+        }
+        
+        .qty-btn:hover {
+            background: #e0e0e0;
+        }
+        
+        .qty-input {
+            width: 60px;
+            height: 40px;
+            border: none;
+            text-align: center;
+            font-size: 1rem;
+            border-left: 1px solid #ddd;
+            border-right: 1px solid #ddd;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .btn-cart {
+            flex: 2;
+            padding: 15px;
+            font-size: 1.1rem;
+        }
+        
+        .btn-wishlist {
+            flex: 1;
+            padding: 15px;
+            background: #f8f9fa;
+            color: #2c3e50;
+            border: 1px solid #ddd;
+        }
+        
+        .btn-wishlist:hover {
+            background: #e9ecef;
+        }
+        
+        .btn-wishlist.active {
+            background: #e74c3c;
+            color: white;
+            border-color: #e74c3c;
+        }
+        
+        .product-meta {
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+        
+        .meta-item {
+            display: flex;
+            margin-bottom: 10px;
+        }
+        
+        .meta-label {
+            width: 120px;
+            color: #666;
+        }
+        
+        .meta-value {
+            flex: 1;
+            color: #2c3e50;
+        }
+        
+        .product-tabs {
+            margin-top: 40px;
+        }
+        
+        .tab-headers {
+            display: flex;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 30px;
+        }
+        
+        .tab-header {
+            padding: 15px 30px;
+            cursor: pointer;
+            color: #666;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-header.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .description-content {
+            line-height: 1.8;
+            color: #444;
+        }
+        
+        .description-content ul {
+            margin-left: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .description-content li {
+            margin-bottom: 8px;
+        }
+        
+        .reviews-container {
+            max-width: 600px;
+        }
+        
+        .review-form {
+            background: #f9f9f9;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        
+        .review-form h4 {
+            margin-bottom: 15px;
+            color: #2c3e50;
+        }
+        
+        .rating-input {
+            margin-bottom: 15px;
+        }
+        
+        .rating-input label {
+            margin-right: 10px;
+            color: #666;
+        }
+        
+        .review-list {
+            margin-top: 30px;
+        }
+        
+        .review-item {
+            border-bottom: 1px solid #eee;
+            padding: 20px 0;
+        }
+        
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        
+        .reviewer-name {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .review-date {
+            color: #999;
+            font-size: 0.9rem;
+        }
+        
+        .review-rating {
+            color: #f39c12;
+            margin-bottom: 10px;
+        }
+        
+        .related-products {
+            margin-top: 60px;
+        }
+        
+        .related-products h2 {
+            margin-bottom: 30px;
+            color: #2c3e50;
+            text-align: center;
+        }
+        
+        .loading-product {
+            text-align: center;
+            padding: 100px 0;
+            color: #666;
+        }
+        
+        .loading-product i {
+            font-size: 3rem;
+            color: #3498db;
+            margin-bottom: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        .error-product {
+            text-align: center;
+            padding: 100px 0;
+            color: #e74c3c;
+        }
+        
+        .error-product i {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+        
+        .login-required {
+            background: #fff8e1;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .login-required a {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        @media (max-width: 576px) {
+            .product-detail {
+                padding: 20px;
+            }
+            
+            .product-title {
+                font-size: 1.5rem;
+            }
+            
+            .product-price {
+                font-size: 2rem;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .tab-headers {
+                flex-direction: column;
+            }
+            
+            .tab-header {
+                padding: 12px;
+                border-bottom: 1px solid #eee;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">E-Shop</a>
+            
+            <div class="search-box">
+                <input type="text" placeholder="Cari produk...">
+                <button><i class="fas fa-search"></i></button>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="index.html"><i class="fas fa-home"></i> Beranda</a>
+                <a href="cart.html"><i class="fas fa-shopping-cart"></i> Keranjang <span class="cart-count">0</span></a>
+                <a href="wishlist.html"><i class="fas fa-heart"></i> Wishlist</a>
+                <div class="dropdown">
+                    <a href="#" class="user-dropdown"><i class="fas fa-user"></i> Akun</a>
+                    <div class="dropdown-content">
+                        <a href="#" id="login-btn">Login</a>
+                        <a href="#" id="register-btn">Register</a>
+                        <a href="#" id="logout-btn" style="display:none;">Logout</a>
+                        <a href="order-tracking.html">Lacak Pesanan</a>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="menu-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="product-detail-container">
+        <!-- Loading State -->
+        <div class="loading-product" id="loading-product">
+            <i class="fas fa-spinner"></i>
+            <h3>Memuat produk...</h3>
+        </div>
+        
+        <!-- Error State -->
+        <div class="error-product" id="error-product" style="display: none;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <h3>Produk tidak ditemukan</h3>
+            <p>Produk yang Anda cari tidak tersedia atau telah dihapus.</p>
+            <a href="index.html" class="btn">Kembali ke Beranda</a>
+        </div>
+        
+        <!-- Product Detail -->
+        <div id="product-detail" style="display: none;">
+            <div class="product-detail">
+                <!-- Product Images -->
+                <div class="product-images">
+                    <img id="main-product-image" src="" alt="Product Image" class="main-image">
+                    <div class="image-thumbnails" id="image-thumbnails">
+                        <!-- Thumbnails will be loaded here -->
+                    </div>
+                </div>
+                
+                <!-- Product Info -->
+                <div class="product-info">
+                    <div class="product-category" id="product-category">Kategori</div>
+                    <h1 class="product-title" id="product-title">Nama Produk</h1>
+                    
+                    <div class="product-rating">
+                        <div class="stars" id="product-rating">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star-half-alt"></i>
+                        </div>
+                        <span class="rating-count">(4.5 | 120 reviews)</span>
+                    </div>
+                    
+                    <div class="product-price" id="product-price">
+                        <span id="current-price">Rp 0</span>
+                        <span class="original" id="original-price" style="display: none;">Rp 0</span>
+                        <span class="discount" id="discount-badge" style="display: none;">0%</span>
+                    </div>
+                    
+                    <div class="product-stock">
+                        <span>Status: </span>
+                        <span id="stock-status" class="stock-available">Tersedia</span>
+                        <span id="stock-count"> (10 tersedia)</span>
+                    </div>
+                    
+                    <div class="product-description" id="short-description">
+                        Deskripsi singkat produk akan ditampilkan disini...
+                    </div>
+                    
+                    <!-- Login Required -->
+                    <div class="login-required" id="login-required" style="display: none;">
+                        <i class="fas fa-info-circle"></i> 
+                        Silakan <a href="#" id="login-link">login</a> untuk menambahkan produk ke keranjang atau wishlist.
+                    </div>
+                    
+                    <div class="product-actions">
+                        <div class="quantity-selector">
+                            <div class="quantity-label">Jumlah:</div>
+                            <div class="quantity-control">
+                                <button class="qty-btn" id="qty-decrease">-</button>
+                                <input type="number" class="qty-input" id="qty-input" value="1" min="1" max="10">
+                                <button class="qty-btn" id="qty-increase">+</button>
+                            </div>
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button class="btn btn-cart" id="add-to-cart-btn">
+                                <i class="fas fa-cart-plus"></i> Tambah ke Keranjang
+                            </button>
+                            <button class="btn btn-wishlist" id="add-to-wishlist-btn">
+                                <i class="far fa-heart"></i> Wishlist
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="product-meta">
+                        <div class="meta-item">
+                            <div class="meta-label">SKU:</div>
+                            <div class="meta-value" id="product-sku">ES-001</div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Berat:</div>
+                            <div class="meta-value" id="product-weight">1 kg</div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Garansi:</div>
+                            <div class="meta-value" id="product-warranty">1 Tahun</div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Pengiriman:</div>
+                            <div class="meta-value" id="product-shipping">1-3 hari kerja</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Product Tabs -->
+            <div class="product-tabs">
+                <div class="tab-headers">
+                    <div class="tab-header active" data-tab="description">Deskripsi</div>
+                    <div class="tab-header" data-tab="specifications">Spesifikasi</div>
+                    <div class="tab-header" data-tab="reviews">Ulasan (24)</div>
+                </div>
+                
+                <div class="tab-content active" id="tab-description">
+                    <div class="description-content" id="full-description">
+                        Deskripsi lengkap produk akan ditampilkan disini...
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="tab-specifications">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tbody id="specifications-list">
+                            <!-- Specifications will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="tab-content" id="tab-reviews">
+                    <div class="reviews-container">
+                        <!-- Review form will be shown for logged in users -->
+                        <div class="review-form" id="review-form" style="display: none;">
+                            <h4>Tulis Ulasan Anda</h4>
+                            <div class="rating-input">
+                                <label>Rating:</label>
+                                <select id="review-rating">
+                                    <option value="5">★★★★★ (5)</option>
+                                    <option value="4">★★★★☆ (4)</option>
+                                    <option value="3">★★★☆☆ (3)</option>
+                                    <option value="2">★★☆☆☆ (2)</option>
+                                    <option value="1">★☆☆☆☆ (1)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <textarea id="review-comment" placeholder="Bagikan pengalaman Anda dengan produk ini..." rows="4" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px;"></textarea>
+                            </div>
+                            <button class="btn" id="submit-review-btn">Kirim Ulasan</button>
+                        </div>
+                        
+                        <div class="review-list" id="review-list">
+                            <h4>Ulasan Pelanggan</h4>
+                            <!-- Reviews will be loaded here -->
+                            <div class="no-reviews">
+                                <p>Belum ada ulasan untuk produk ini. Jadilah yang pertama!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Related Products -->
+            <div class="related-products">
+                <h2>Produk Terkait</h2>
+                <div class="product-grid" id="related-products">
+                    <!-- Related products will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>E-Shop</h3>
+                <p>Platform belanja online terpercaya</p>
+            </div>
+            <div class="footer-section">
+                <h3>Layanan Pelanggan</h3>
+                <p>Email: support@eshop.com</p>
+                <p>Telepon: 021-1234567</p>
+            </div>
+            <div class="footer-section">
+                <h3>Metode Pembayaran</h3>
+                <div class="payment-methods">
+                    <i class="fas fa-qrcode"></i>
+                    <i class="fas fa-university"></i>
+                    <i class="fab fa-cc-visa"></i>
+                    <i class="fab fa-cc-mastercard"></i>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 E-Shop. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Modal Login -->
+    <div class="modal" id="login-modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Login</h2>
+            <form id="login-form">
+                <input type="email" id="login-email" placeholder="Email" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit" class="btn">Login</button>
+            </form>
+            <p>Belum punya akun? <a href="#" id="show-register">Daftar disini</a></p>
+        </div>
+    </div>
+
+    <!-- Modal Register -->
+    <div class="modal" id="register-modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Daftar Akun Baru</h2>
+            <form id="register-form">
+                <input type="text" id="register-name" placeholder="Nama Lengkap" required>
+                <input type="email" id="register-email" placeholder="Email" required>
+                <input type="password" id="register-password" placeholder="Password" required>
+                <input type="password" id="register-confirm" placeholder="Konfirmasi Password" required>
+                <button type="submit" class="btn">Daftar</button>
+            </form>
+            <p>Sudah punya akun? <a href="#" id="show-login">Login disini</a></p>
+        </div>
+    </div>
+
+    <script src="js/firebase-config.js"></script>
+    <script>
+        // Inisialisasi
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+            setupEventListeners();
+            
+            // Get product ID from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const productId = urlParams.get('id');
+            
+            if (productId) {
+                loadProductDetail(productId);
+            } else {
+                showProductError('Produk tidak ditemukan');
+            }
+        });
+
+        // Global variables
+        let currentProduct = null;
+        let currentProductId = null;
+        let currentQuantity = 1;
+        let isInWishlist = false;
+
+        function checkAuthStatus() {
+            auth.onAuthStateChanged((user) => {
+                const loginBtn = document.getElementById('login-btn');
+                const registerBtn = document.getElementById('register-btn');
+                const logoutBtn = document.getElementById('logout-btn');
+                const loginRequired = document.getElementById('login-required');
+                const loginLink = document.getElementById('login-link');
+                const reviewForm = document.getElementById('review-form');
+                
+                if (user) {
+                    // User logged in
+                    if (loginBtn) loginBtn.style.display = 'none';
+                    if (registerBtn) registerBtn.style.display = 'none';
+                    if (logoutBtn) logoutBtn.style.display = 'block';
+                    
+                    // Hide login required message
+                    if (loginRequired) loginRequired.style.display = 'none';
+                    
+                    // Show review form
+                    if (reviewForm) reviewForm.style.display = 'block';
+                    
+                    // Check if product is in wishlist
+                    if (currentProductId) {
+                        checkWishlistStatus(user.uid);
+                    }
+                    
+                } else {
+                    // User not logged in
+                    if (loginBtn) loginBtn.style.display = 'block';
+                    if (registerBtn) registerBtn.style.display = 'block';
+                    if (logoutBtn) logoutBtn.style.display = 'none';
+                    
+                    // Show login required message
+                    if (loginRequired) loginRequired.style.display = 'block';
+                    
+                    // Hide review form
+                    if (reviewForm) reviewForm.style.display = 'none';
+                }
+                
+                if (loginLink) {
+                    loginLink.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        showModal('login-modal');
+                    });
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            // Login/Register modals
+            const loginBtn = document.getElementById('login-btn');
+            const registerBtn = document.getElementById('register-btn');
+            const showRegister = document.getElementById('show-register');
+            const showLogin = document.getElementById('show-login');
+            const closeModals = document.querySelectorAll('.close-modal');
+            const modals = document.querySelectorAll('.modal');
+            
+            if (loginBtn) loginBtn.addEventListener('click', () => showModal('login-modal'));
+            if (registerBtn) registerBtn.addEventListener('click', () => showModal('register-modal'));
+            
+            if (showRegister) showRegister.addEventListener('click', (e) => {
+                e.preventDefault();
+                hideModal('login-modal');
+                showModal('register-modal');
+            });
+            
+            if (showLogin) showLogin.addEventListener('click', (e) => {
+                e.preventDefault();
+                hideModal('register-modal');
+                showModal('login-modal');
+            });
+            
+            closeModals.forEach(closeBtn => {
+                closeBtn.addEventListener('click', function() {
+                    this.closest('.modal').style.display = 'none';
+                });
+            });
+            
+            modals.forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.style.display = 'none';
+                    }
+                });
+            });
+            
+            // Login form
+            const loginForm = document.getElementById('login-form');
+            if (loginForm) {
+                loginForm.addEventListener('submit', handleLogin);
+            }
+            
+            // Register form
+            const registerForm = document.getElementById('register-form');
+            if (registerForm) {
+                registerForm.addEventListener('submit', handleRegister);
+            }
+            
+            // Logout
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', handleLogout);
+            }
+            
+            // Quantity controls
+            const qtyDecrease = document.getElementById('qty-decrease');
+            const qtyIncrease = document.getElementById('qty-increase');
+            const qtyInput = document.getElementById('qty-input');
+            
+            if (qtyDecrease) {
+                qtyDecrease.addEventListener('click', function() {
+                    if (currentQuantity > 1) {
+                        currentQuantity--;
+                        qtyInput.value = currentQuantity;
+                    }
+                });
+            }
+            
+            if (qtyIncrease) {
+                qtyIncrease.addEventListener('click', function() {
+                    const maxStock = currentProduct?.stock || 10;
+                    if (currentQuantity < maxStock) {
+                        currentQuantity++;
+                        qtyInput.value = currentQuantity;
+                    } else {
+                        alert(`Stok maksimal: ${maxStock}`);
+                    }
+                });
+            }
+            
+            if (qtyInput) {
+                qtyInput.addEventListener('change', function() {
+                    const maxStock = currentProduct?.stock || 10;
+                    let value = parseInt(this.value) || 1;
+                    
+                    if (value < 1) value = 1;
+                    if (value > maxStock) {
+                        value = maxStock;
+                        this.value = maxStock;
+                        alert(`Stok maksimal: ${maxStock}`);
+                    }
+                    
+                    currentQuantity = value;
+                });
+            }
+            
+            // Add to cart button
+            const addToCartBtn = document.getElementById('add-to-cart-btn');
+            if (addToCartBtn) {
+                addToCartBtn.addEventListener('click', addToCart);
+            }
+            
+            // Add to wishlist button
+            const addToWishlistBtn = document.getElementById('add-to-wishlist-btn');
+            if (addToWishlistBtn) {
+                addToWishlistBtn.addEventListener('click', toggleWishlist);
+            }
+            
+            // Tab switching
+            const tabHeaders = document.querySelectorAll('.tab-header');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabHeaders.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    // Update active tab header
+                    tabHeaders.forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Show selected tab content
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === 'tab-' + tabId) {
+                            content.classList.add('active');
+                        }
+                    });
+                });
+            });
+            
+            // Submit review button
+            const submitReviewBtn = document.getElementById('submit-review-btn');
+            if (submitReviewBtn) {
+                submitReviewBtn.addEventListener('click', submitReview);
+            }
+            
+            // Menu toggle mobile
+            const menuToggle = document.querySelector('.menu-toggle');
+            if (menuToggle) {
+                menuToggle.addEventListener('click', function() {
+                    document.querySelector('.nav-menu').classList.toggle('active');
+                });
+            }
+        }
+
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function hideModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'none';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then(() => {
+                    alert('Login berhasil!');
+                    hideModal('login-modal');
+                    checkAuthStatus();
+                })
+                .catch((error) => {
+                    alert('Login gagal: ' + error.message);
+                });
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-confirm').value;
+            
+            if (password !== confirmPassword) {
+                alert('Password tidak cocok!');
+                return;
+            }
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    return db.collection('users').doc(user.uid).set({
+                        name: name,
+                        email: email,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        role: 'user'
+                    });
+                })
+                .then(() => {
+                    alert('Registrasi berhasil!');
+                    hideModal('register-modal');
+                    showModal('login-modal');
+                })
+                .catch((error) => {
+                    alert('Registrasi gagal: ' + error.message);
+                });
+        }
+
+        function handleLogout() {
+            auth.signOut().then(() => {
+                alert('Logout berhasil!');
+                location.reload();
+            });
+        }
+
+        function loadProductDetail(productId) {
+            currentProductId = productId;
+            
+            document.getElementById('loading-product').style.display = 'block';
+            document.getElementById('error-product').style.display = 'none';
+            document.getElementById('product-detail').style.display = 'none';
+            
+            db.collection('products').doc(productId).get()
+                .then((doc) => {
+                    document.getElementById('loading-product').style.display = 'none';
+                    
+                    if (doc.exists) {
+                        currentProduct = doc.data();
+                        displayProductDetail();
+                        loadRelatedProducts();
+                        loadReviews();
+                        
+                        // Show product detail
+                        document.getElementById('product-detail').style.display = 'block';
+                    } else {
+                        showProductError('Produk tidak ditemukan');
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading product:', error);
+                    showProductError('Gagal memuat produk');
+                });
+        }
+
+        function displayProductDetail() {
+            if (!currentProduct) return;
+            
+            // Basic information
+            document.getElementById('product-category').textContent = getCategoryName(currentProduct.category);
+            document.getElementById('product-title').textContent = currentProduct.name;
+            
+            // Price
+            const price = currentProduct.price || 0;
+            document.getElementById('current-price').textContent = `Rp ${price.toLocaleString('id-ID')}`;
+            
+            // Stock
+            const stock = currentProduct.stock || 0;
+            const stockStatus = document.getElementById('stock-status');
+            const stockCount = document.getElementById('stock-count');
+            
+            if (stock > 10) {
+                stockStatus.textContent = 'Tersedia';
+                stockStatus.className = 'stock-available';
+                stockCount.textContent = ` (${stock} tersedia)`;
+            } else if (stock > 0) {
+                stockStatus.textContent = 'Hampir Habis';
+                stockStatus.className = 'stock-low';
+                stockCount.textContent = ` (${stock} tersisa)`;
+            } else {
+                stockStatus.textContent = 'Stok Habis';
+                stockStatus.className = 'stock-out';
+                stockCount.textContent = '';
+                
+                // Disable add to cart button
+                document.getElementById('add-to-cart-btn').disabled = true;
+                document.getElementById('add-to-cart-btn').innerHTML = '<i class="fas fa-times"></i> Stok Habis';
+            }
+            
+            // Update quantity max
+            document.getElementById('qty-input').max = stock;
+            
+            // Description
+            document.getElementById('short-description').textContent = currentProduct.shortDescription || currentProduct.description?.substring(0, 150) + '...' || 'Deskripsi produk tidak tersedia.';
+            document.getElementById('full-description').innerHTML = currentProduct.description || '<p>Deskripsi produk tidak tersedia.</p>';
+            
+            // Images
+            const mainImage = document.getElementById('main-product-image');
+            const thumbnailsContainer = document.getElementById('image-thumbnails');
+            
+            if (currentProduct.image) {
+                mainImage.src = currentProduct.image;
+                
+                // Add main image as thumbnail
+                thumbnailsContainer.innerHTML = `
+                    <img src="${currentProduct.image}" class="thumbnail active" onclick="changeMainImage(this.src)">
+                `;
+                
+                // Add additional images if available
+                if (currentProduct.images && Array.isArray(currentProduct.images)) {
+                    currentProduct.images.forEach(img => {
+                        const thumbnail = document.createElement('img');
+                        thumbnail.src = img;
+                        thumbnail.className = 'thumbnail';
+                        thumbnail.onclick = () => changeMainImage(img);
+                        thumbnailsContainer.appendChild(thumbnail);
+                    });
+                }
+            } else {
+                mainImage.src = 'images/placeholder.jpg';
+                thumbnailsContainer.innerHTML = '';
+            }
+            
+            // Specifications
+            const specsContainer = document.getElementById('specifications-list');
+            specsContainer.innerHTML = '';
+            
+            if (currentProduct.specifications && typeof currentProduct.specifications === 'object') {
+                Object.entries(currentProduct.specifications).forEach(([key, value]) => {
+                    const row = document.createElement('tr');
+                    row.style.borderBottom = '1px solid #eee';
+                    row.innerHTML = `
+                        <td style="padding: 10px; font-weight: bold; color: #2c3e50;">${key}</td>
+                        <td style="padding: 10px;">${value}</td>
+                    `;
+                    specsContainer.appendChild(row);
+                });
+            } else {
+                specsContainer.innerHTML = `
+                    <tr>
+                        <td colspan="2" style="padding: 20px; text-align: center; color: #666;">
+                            Spesifikasi tidak tersedia
+                        </td>
+                    </tr>
+                `;
+            }
+            
+            // Meta info
+            document.getElementById('product-sku').textContent = currentProduct.sku || 'ES-' + currentProductId.substring(0, 3).toUpperCase();
+            document.getElementById('product-weight').textContent = currentProduct.weight || '1 kg';
+            document.getElementById('product-warranty').textContent = currentProduct.warranty || '1 Tahun';
+            document.getElementById('product-shipping').textContent = currentProduct.shipping || '1-3 hari kerja';
+        }
+
+        function getCategoryName(category) {
+            const categories = {
+                'elektronik': 'Elektronik',
+                'fashion': 'Fashion',
+                'rumah-tangga': 'Rumah Tangga',
+                'olahraga': 'Olahraga',
+                'hobi': 'Hobi',
+                'makanan': 'Makanan & Minuman',
+                'kecantikan': 'Kecantikan',
+                'lainnya': 'Lainnya'
+            };
+            
+            return categories[category] || category;
+        }
+
+        function changeMainImage(src) {
+            document.getElementById('main-product-image').src = src;
+            
+            // Update active thumbnail
+            document.querySelectorAll('.thumbnail').forEach(thumb => {
+                thumb.classList.remove('active');
+                if (thumb.src === src) {
+                    thumb.classList.add('active');
+                }
+            });
+        }
+
+        function showProductError(message) {
+            document.getElementById('loading-product').style.display = 'none';
+            document.getElementById('error-product').style.display = 'block';
+            document.getElementById('error-product').querySelector('h3').textContent = message;
+        }
+
+        function checkWishlistStatus(userId) {
+            if (!currentProductId) return;
+            
+            db.collection('wishlists')
+                .doc(`${userId}_${currentProductId}`)
+                .get()
+                .then((doc) => {
+                    const wishlistBtn = document.getElementById('add-to-wishlist-btn');
+                    
+                    if (doc.exists) {
+                        isInWishlist = true;
+                        wishlistBtn.classList.add('active');
+                        wishlistBtn.innerHTML = '<i class="fas fa-heart"></i> Di Wishlist';
+                    } else {
+                        isInWishlist = false;
+                        wishlistBtn.classList.remove('active');
+                        wishlistBtn.innerHTML = '<i class="far fa-heart"></i> Wishlist';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error checking wishlist:', error);
+                });
+        }
+
+        function addToCart() {
+            const user = auth.currentUser;
+            
+            if (!user) {
+                alert('Silakan login terlebih dahulu!');
+                showModal('login-modal');
+                return;
+            }
+            
+            if (!currentProduct) {
+                alert('Produk tidak valid!');
+                return;
+            }
+            
+            const stock = currentProduct.stock || 0;
+            if (stock < 1) {
+                alert('Stok produk habis!');
+                return;
+            }
+            
+            if (currentQuantity > stock) {
+                alert(`Stok tidak mencukupi. Stok tersedia: ${stock}`);
+                return;
+            }
+            
+            const userId = user.uid;
+            const cartRef = db.collection('carts').doc(`${userId}_${currentProductId}`);
+            
+            cartRef.get()
+                .then((doc) => {
+                    if (doc.exists) {
+                        // Update quantity
+                        const currentQty = doc.data().quantity || 1;
+                        const newQty = currentQty + currentQuantity;
+                        
+                        if (newQty > stock) {
+                            alert(`Total stok tidak mencukupi. Stok tersedia: ${stock}`);
+                            return;
+                        }
+                        
+                        return cartRef.update({
+                            quantity: newQty,
+                            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    } else {
+                        // Add new item
+                        return cartRef.set({
+                            userId: userId,
+                            productId: currentProductId,
+                            quantity: currentQuantity,
+                            addedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    }
+                })
+                .then(() => {
+                    alert('Produk ditambahkan ke keranjang!');
+                    
+                    // Reset quantity
+                    currentQuantity = 1;
+                    document.getElementById('qty-input').value = 1;
+                    
+                    // Update cart count
+                    updateCartCount();
+                })
+                .catch((error) => {
+                    console.error('Error adding to cart:', error);
+                    alert('Gagal menambahkan ke keranjang.');
+                });
+        }
+
+        function toggleWishlist() {
+            const user = auth.currentUser;
+            
+            if (!user) {
+                alert('Silakan login terlebih dahulu!');
+                showModal('login-modal');
+                return;
+            }
+            
+            if (!currentProductId) return;
+            
+            const userId = user.uid;
+            const wishlistRef = db.collection('wishlists').doc(`${userId}_${currentProductId}`);
+            const wishlistBtn = document.getElementById('add-to-wishlist-btn');
+            
+            if (isInWishlist) {
+                // Remove from wishlist
+                wishlistRef.delete()
+                    .then(() => {
+                        isInWishlist = false;
+                        wishlistBtn.classList.remove('active');
+                        wishlistBtn.innerHTML = '<i class="far fa-heart"></i> Wishlist';
+                        alert('Produk dihapus dari wishlist!');
+                    })
+                    .catch((error) => {
+                        console.error('Error removing from wishlist:', error);
+                        alert('Gagal menghapus dari wishlist.');
+                    });
+            } else {
+                // Add to wishlist
+                wishlistRef.set({
+                    userId: userId,
+                    productId: currentProductId,
+                    addedAt: firebase.firestore.FieldValue.serverTimestamp()
+                })
+                .then(() => {
+                    isInWishlist = true;
+                    wishlistBtn.classList.add('active');
+                    wishlistBtn.innerHTML = '<i class="fas fa-heart"></i> Di Wishlist';
+                    alert('Produk ditambahkan ke wishlist!');
+                })
+                .catch((error) => {
+                    console.error('Error adding to wishlist:', error);
+                    alert('Gagal menambahkan ke wishlist.');
+                });
+            }
+        }
+
+        function updateCartCount() {
+            const user = auth.currentUser;
+            if (!user) return;
+            
+            const userId = user.uid;
+            
+            db.collection('carts').where('userId', '==', userId).get()
+                .then((querySnapshot) => {
+                    const count = querySnapshot.size;
+                    document.querySelectorAll('.cart-count').forEach(el => {
+                        el.textContent = count;
+                    });
+                })
+                .catch((error) => {
+                    console.error('Error updating cart count:', error);
+                });
+        }
+
+        function loadRelatedProducts() {
+            if (!currentProduct) return;
+            
+            const category = currentProduct.category;
+            const container = document.getElementById('related-products');
+            container.innerHTML = '';
+            
+            db.collection('products')
+                .where('category', '==', category)
+                .where('stock', '>', 0)
+                .limit(4)
+                .get()
+                .then((querySnapshot) => {
+                    if (querySnapshot.empty) {
+                        container.innerHTML = '<p>Tidak ada produk terkait.</p>';
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((doc) => {
+                        // Skip current product
+                        if (doc.id === currentProductId) return;
+                        
+                        const product = doc.data();
+                        product.id = doc.id;
+                        
+                        const productCard = createProductCard(product);
+                        container.appendChild(productCard);
+                    });
+                })
+                .catch((error) => {
+                    console.error('Error loading related products:', error);
+                    container.innerHTML = '<p>Error memuat produk terkait.</p>';
+                });
+        }
+
+        function createProductCard(product) {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            
+            card.innerHTML = `
+                <div class="product-image">
+                    <img src="${product.image || 'images/placeholder.jpg'}" alt="${product.name}">
+                </div>
+                <div class="product-info">
+                    <h3 class="product-title">${product.name}</h3>
+                    <p class="product-price">Rp ${product.price?.toLocaleString('id-ID') || '0'}</p>
+                    <p class="product-stock">Stok: ${product.stock || 0}</p>
+                    <div class="product-actions">
+                        <button class="btn btn-small add-to-cart-related" data-id="${product.id}">
+                            <i class="fas fa-cart-plus"></i> Keranjang
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // Add click event to view product
+            card.addEventListener('click', function(e) {
+                if (!e.target.classList.contains('add-to-cart-related')) {
+                    window.location.href = `product.html?id=${product.id}`;
+                }
+            });
+            
+            // Add event listener to add to cart button
+            const addToCartBtn = card.querySelector('.add-to-cart-related');
+            addToCartBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                addRelatedToCart(product.id);
+            });
+            
+            return card;
+        }
+
+        function addRelatedToCart(productId) {
+            const user = auth.currentUser;
+            
+            if (!user) {
+                alert('Silakan login terlebih dahulu!');
+                showModal('login-modal');
+                return;
+            }
+            
+            const userId = user.uid;
+            const cartRef = db.collection('carts').doc(`${userId}_${productId}`);
+            
+            cartRef.get()
+                .then((doc) => {
+                    if (doc.exists) {
+                        // Update quantity
+                        const currentQty = doc.data().quantity || 1;
+                        return cartRef.update({
+                            quantity: currentQty + 1,
+                            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    } else {
+                        // Add new item
+                        return cartRef.set({
+                            userId: userId,
+                            productId: productId,
+                            quantity: 1,
+                            addedAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    }
+                })
+                .then(() => {
+                    alert('Produk ditambahkan ke keranjang!');
+                    updateCartCount();
+                })
+                .catch((error) => {
+                    console.error('Error adding to cart:', error);
+                    alert('Gagal menambahkan ke keranjang.');
+                });
+        }
+
+        function loadReviews() {
+            if (!currentProductId) return;
+            
+            const reviewList = document.getElementById('review-list');
+            
+            db.collection('reviews')
+                .where('productId', '==', currentProductId)
+                .orderBy('createdAt', 'desc')
+                .limit(10)
+                .get()
+                .then((snapshot) => {
+                    const noReviewsDiv = reviewList.querySelector('.no-reviews');
+                    
+                    if (snapshot.empty) {
+                        if (noReviewsDiv) {
+                            noReviewsDiv.style.display = 'block';
+                        }
+                        return;
+                    }
+                    
+                    if (noReviewsDiv) {
+                        noReviewsDiv.style.display = 'none';
+                    }
+                    
+                    // Clear existing reviews (except the no reviews message)
+                    const reviewItems = reviewList.querySelectorAll('.review-item');
+                    reviewItems.forEach(item => item.remove());
+                    
+                    snapshot.forEach(doc => {
+                        const review = doc.data();
+                        const reviewDiv = document.createElement('div');
+                        reviewDiv.className = 'review-item';
+                        
+                        const date = review.createdAt?.toDate() || new Date();
+                        const formattedDate = date.toLocaleDateString('id-ID');
+                        
+                        // Create star rating
+                        let stars = '';
+                        const rating = review.rating || 0;
+                        for (let i = 1; i <= 5; i++) {
+                            if (i <= rating) {
+                                stars += '<i class="fas fa-star"></i>';
+                            } else if (i - 0.5 <= rating) {
+                                stars += '<i class="fas fa-star-half-alt"></i>';
+                            } else {
+                                stars += '<i class="far fa-star"></i>';
+                            }
+                        }
+                        
+                        reviewDiv.innerHTML = `
+                            <div class="review-header">
+                                <div class="reviewer-name">${review.userName || 'Pelanggan'}</div>
+                                <div class="review-date">${formattedDate}</div>
+                            </div>
+                            <div class="review-rating">${stars}</div>
+                            <div class="review-comment">${review.comment || ''}</div>
+                        `;
+                        
+                        reviewList.appendChild(reviewDiv);
+                    });
+                    
+                    // Update review count in tab
+                    const reviewTab = document.querySelector('[data-tab="reviews"]');
+                    if (reviewTab) {
+                        reviewTab.textContent = `Ulasan (${snapshot.size})`;
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading reviews:', error);
+                });
+        }
+
+        function submitReview() {
+            const user = auth.currentUser;
+            
+            if (!user) {
+                alert('Silakan login terlebih dahulu!');
+                return;
+            }
+            
+            if (!currentProductId) return;
+            
+            const rating = document.getElementById('review-rating').value;
+            const comment = document.getElementById('review-comment').value.trim();
+            
+            if (!rating) {
+                alert('Pilih rating terlebih dahulu!');
+                return;
+            }
+            
+            if (!comment) {
+                alert('Tulis ulasan Anda terlebih dahulu!');
+                return;
+            }
+            
+            // Get user data
+            db.collection('users').doc(user.uid).get()
+                .then((userDoc) => {
+                    const userData = userDoc.data();
+                    
+                    const reviewData = {
+                        productId: currentProductId,
+                        userId: user.uid,
+                        userName: userData?.name || 'Pelanggan',
+                        rating: parseInt(rating),
+                        comment: comment,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                    };
+                    
+                    return db.collection('reviews').add(reviewData);
+                })
+                .then(() => {
+                    alert('Ulasan berhasil dikirim!');
+                    document.getElementById('review-comment').value = '';
+                    
+                    // Reload reviews
+                    loadReviews();
+                })
+                .catch((error) => {
+                    console.error('Error submitting review:', error);
+                    alert('Gagal mengirim ulasan.');
+                });
+        }
+    </script>
+</body>
+</html>

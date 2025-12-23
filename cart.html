@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keranjang Belanja - E-Shop</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <style>
+        .cart-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .cart-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .cart-items {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .cart-header h2 {
+            color: #2c3e50;
+        }
+        
+        .empty-cart {
+            text-align: center;
+            padding: 3rem 0;
+        }
+        
+        .empty-cart i {
+            font-size: 4rem;
+            color: #ddd;
+            margin-bottom: 1rem;
+        }
+        
+        .empty-cart h3 {
+            color: #666;
+            margin-bottom: 1rem;
+        }
+        
+        .cart-item {
+            display: flex;
+            padding: 20px 0;
+            border-bottom: 1px solid #eee;
+            align-items: center;
+        }
+        
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+        
+        .cart-item-image {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-right: 20px;
+        }
+        
+        .cart-item-details {
+            flex: 1;
+        }
+        
+        .cart-item-title {
+            font-size: 1.1rem;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .cart-item-price {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .cart-item-stock {
+            color: #27ae60;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+        }
+        
+        .cart-item-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .quantity-btn {
+            background: #f5f5f5;
+            border: none;
+            width: 35px;
+            height: 35px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: #333;
+        }
+        
+        .quantity-btn:hover {
+            background: #e0e0e0;
+        }
+        
+        .quantity-input {
+            width: 50px;
+            height: 35px;
+            border: none;
+            text-align: center;
+            font-size: 1rem;
+            border-left: 1px solid #ddd;
+            border-right: 1px solid #ddd;
+        }
+        
+        .remove-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-left: 10px;
+        }
+        
+        .remove-btn:hover {
+            background: #c0392b;
+        }
+        
+        .cart-summary {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .cart-summary h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            color: #666;
+        }
+        
+        .summary-row.total {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .summary-row.total .amount {
+            color: #e74c3c;
+        }
+        
+        .checkout-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            margin-top: 20px;
+        }
+        
+        .continue-shopping {
+            display: block;
+            text-align: center;
+            margin-top: 15px;
+            color: #3498db;
+            text-decoration: none;
+        }
+        
+        .continue-shopping:hover {
+            text-decoration: underline;
+        }
+        
+        .login-required {
+            text-align: center;
+            padding: 2rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .login-required i {
+            font-size: 3rem;
+            color: #3498db;
+            margin-bottom: 1rem;
+        }
+        
+        .login-required .btn {
+            margin-top: 1rem;
+        }
+        
+        .loading-cart {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+        
+        .loading-cart i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #3498db;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .mobile-cart-controls {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 15px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+        
+        @media (max-width: 768px) {
+            .mobile-cart-controls {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            
+            .cart-summary {
+                position: static;
+                margin-top: 20px;
+            }
+            
+            .cart-item {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .cart-item-image {
+                width: 150px;
+                height: 150px;
+                margin-right: 0;
+                margin-bottom: 15px;
+            }
+            
+            .cart-item-controls {
+                justify-content: center;
+                margin-top: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">E-Shop</a>
+            
+            <div class="search-box">
+                <input type="text" placeholder="Cari produk...">
+                <button><i class="fas fa-search"></i></button>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="index.html"><i class="fas fa-home"></i> Beranda</a>
+                <a href="cart.html" class="active"><i class="fas fa-shopping-cart"></i> Keranjang <span class="cart-count">0</span></a>
+                <a href="wishlist.html"><i class="fas fa-heart"></i> Wishlist</a>
+                <div class="dropdown">
+                    <a href="#" class="user-dropdown"><i class="fas fa-user"></i> Akun</a>
+                    <div class="dropdown-content">
+                        <a href="#" id="login-btn">Login</a>
+                        <a href="#" id="register-btn">Register</a>
+                        <a href="#" id="logout-btn" style="display:none;">Logout</a>
+                        <a href="order-tracking.html">Lacak Pesanan</a>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="menu-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="cart-container">
+        <!-- Left Column: Cart Items -->
+        <div class="cart-items">
+            <div class="cart-header">
+                <h2><i class="fas fa-shopping-cart"></i> Keranjang Belanja</h2>
+                <span id="cart-count-text">0 item</span>
+            </div>
+            
+            <!-- Login Required -->
+            <div class="login-required" id="login-required" style="display: none;">
+                <i class="fas fa-user-lock"></i>
+                <h3>Login Diperlukan</h3>
+                <p>Silakan login untuk melihat dan mengelola keranjang belanja Anda</p>
+                <button class="btn" id="login-here-btn">Login di Sini</button>
+            </div>
+            
+            <!-- Loading -->
+            <div class="loading-cart" id="loading-cart">
+                <i class="fas fa-spinner"></i>
+                <p>Memuat keranjang...</p>
+            </div>
+            
+            <!-- Empty Cart -->
+            <div class="empty-cart" id="empty-cart" style="display: none;">
+                <i class="fas fa-shopping-cart"></i>
+                <h3>Keranjang Anda Kosong</h3>
+                <p>Tambahkan beberapa produk ke keranjang Anda</p>
+                <a href="index.html" class="btn">Mulai Belanja</a>
+            </div>
+            
+            <!-- Cart Items List -->
+            <div id="cart-items-list">
+                <!-- Items will be loaded here -->
+            </div>
+        </div>
+        
+        <!-- Right Column: Cart Summary -->
+        <div class="cart-summary">
+            <h3><i class="fas fa-receipt"></i> Ringkasan Belanja</h3>
+            
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <span id="subtotal-amount">Rp 0</span>
+            </div>
+            
+            <div class="summary-row">
+                <span>Biaya Pengiriman</span>
+                <span id="shipping-amount">Rp 0</span>
+            </div>
+            
+            <div class="summary-row">
+                <span>Diskon</span>
+                <span id="discount-amount">Rp 0</span>
+            </div>
+            
+            <div class="summary-row total">
+                <span>Total</span>
+                <span class="amount" id="total-amount">Rp 0</span>
+            </div>
+            
+            <button class="btn checkout-btn" id="checkout-btn" disabled>
+                <i class="fas fa-credit-card"></i> Lanjut ke Checkout
+            </button>
+            
+            <a href="index.html" class="continue-shopping">
+                <i class="fas fa-arrow-left"></i> Lanjutkan Belanja
+            </a>
+        </div>
+    </div>
+    
+    <!-- Mobile Cart Controls -->
+    <div class="mobile-cart-controls" id="mobile-cart-controls" style="display: none;">
+        <div>
+            <div style="font-size: 0.9rem; color: #666;">Total</div>
+            <div style="font-weight: bold; color: #e74c3c; font-size: 1.2rem;" id="mobile-total-amount">Rp 0</div>
+        </div>
+        <button class="btn" id="mobile-checkout-btn" disabled>
+            Checkout
+        </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>E-Shop</h3>
+                <p>Platform belanja online terpercaya</p>
+            </div>
+            <div class="footer-section">
+                <h3>Layanan Pelanggan</h3>
+                <p>Email: support@eshop.com</p>
+                <p>Telepon: 021-1234567</p>
+            </div>
+            <div class="footer-section">
+                <h3>Metode Pembayaran</h3>
+                <div class="payment-methods">
+                    <i class="fas fa-qrcode"></i>
+                    <i class="fas fa-university"></i>
+                    <i class="fab fa-cc-visa"></i>
+                    <i class="fab fa-cc-mastercard"></i>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 E-Shop. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Modal Login -->
+    <div class="modal" id="login-modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Login</h2>
+            <form id="login-form">
+                <input type="email" id="login-email" placeholder="Email" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit" class="btn">Login</button>
+            </form>
+            <p>Belum punya akun? <a href="#" id="show-register">Daftar disini</a></p>
+        </div>
+    </div>
+
+    <!-- Modal Register -->
+    <div class="modal" id="register-modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Daftar Akun Baru</h2>
+            <form id="register-form">
+                <input type="text" id="register-name" placeholder="Nama Lengkap" required>
+                <input type="email" id="register-email" placeholder="Email" required>
+                <input type="password" id="register-password" placeholder="Password" required>
+                <input type="password" id="register-confirm" placeholder="Konfirmasi Password" required>
+                <button type="submit" class="btn">Daftar</button>
+            </form>
+            <p>Sudah punya akun? <a href="#" id="show-login">Login disini</a></p>
+        </div>
+    </div>
+
+    <script src="js/firebase-config.js"></script>
+    <script>
+        // Inisialisasi
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+            setupEventListeners();
+            loadCartItems();
+        });
+
+        function checkAuthStatus() {
+            auth.onAuthStateChanged((user) => {
+                const loginBtn = document.getElementById('login-btn');
+                const registerBtn = document.getElementById('register-btn');
+                const logoutBtn = document.getElementById('logout-btn');
+                const loginRequired = document.getElementById('login-required');
+                
+                if (user) {
+                    // User logged in
+                    if (loginBtn) loginBtn.style.display = 'none';
+                    if (registerBtn) registerBtn.style.display = 'none';
+                    if (logoutBtn) logoutBtn.style.display = 'block';
+                    
+                    // Hide login required message
+                    if (loginRequired) loginRequired.style.display = 'none';
+                    
+                    // Load cart items
+                    loadCartItems();
+                    
+                } else {
+                    // User not logged in
+                    if (loginBtn) loginBtn.style.display = 'block';
+                    if (registerBtn) registerBtn.style.display = 'block';
+                    if (logoutBtn) logoutBtn.style.display = 'none';
+                    
+                    // Show login required message
+                    if (loginRequired) loginRequired.style.display = 'block';
+                    
+                    // Hide cart items
+                    document.getElementById('empty-cart').style.display = 'none';
+                    document.getElementById('cart-items-list').innerHTML = '';
+                    document.getElementById('loading-cart').style.display = 'none';
+                    
+                    // Disable checkout
+                    document.getElementById('checkout-btn').disabled = true;
+                    document.getElementById('mobile-checkout-btn').disabled = true;
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            // Login/Register modals
+            const loginBtn = document.getElementById('login-btn');
+            const registerBtn = document.getElementById('register-btn');
+            const loginHereBtn = document.getElementById('login-here-btn');
+            const showRegister = document.getElementById('show-register');
+            const showLogin = document.getElementById('show-login');
+            const closeModals = document.querySelectorAll('.close-modal');
+            const modals = document.querySelectorAll('.modal');
+            
+            if (loginBtn) loginBtn.addEventListener('click', () => showModal('login-modal'));
+            if (registerBtn) registerBtn.addEventListener('click', () => showModal('register-modal'));
+            if (loginHereBtn) loginHereBtn.addEventListener('click', () => showModal('login-modal'));
+            
+            if (showRegister) showRegister.addEventListener('click', (e) => {
+                e.preventDefault();
+                hideModal('login-modal');
+                showModal('register-modal');
+            });
+            
+            if (showLogin) showLogin.addEventListener('click', (e) => {
+                e.preventDefault();
+                hideModal('register-modal');
+                showModal('login-modal');
+            });
+            
+            closeModals.forEach(closeBtn => {
+                closeBtn.addEventListener('click', function() {
+                    this.closest('.modal').style.display = 'none';
+                });
+            });
+            
+            modals.forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.style.display = 'none';
+                    }
+                });
+            });
+            
+            // Login form
+            const loginForm = document.getElementById('login-form');
+            if (loginForm) {
+                loginForm.addEventListener('submit', handleLogin);
+            }
+            
+            // Register form
+            const registerForm = document.getElementById('register-form');
+            if (registerForm) {
+                registerForm.addEventListener('submit', handleRegister);
+            }
+            
+            // Logout
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', handleLogout);
+            }
+            
+            // Checkout buttons
+            const checkoutBtn = document.getElementById('checkout-btn');
+            const mobileCheckoutBtn = document.getElementById('mobile-checkout-btn');
+            
+            if (checkoutBtn) {
+                checkoutBtn.addEventListener('click', function() {
+                    if (!this.disabled) {
+                        window.location.href = 'checkout.html';
+                    }
+                });
+            }
+            
+            if (mobileCheckoutBtn) {
+                mobileCheckoutBtn.addEventListener('click', function() {
+                    if (!this.disabled) {
+                        window.location.href = 'checkout.html';
+                    }
+                });
+            }
+            
+            // Menu toggle mobile
+            const menuToggle = document.querySelector('.menu-toggle');
+            if (menuToggle) {
+                menuToggle.addEventListener('click', function() {
+                    document.querySelector('.nav-menu').classList.toggle('active');
+                });
+            }
+        }
+
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function hideModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'none';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then(() => {
+                    alert('Login berhasil!');
+                    hideModal('login-modal');
+                    checkAuthStatus();
+                })
+                .catch((error) => {
+                    alert('Login gagal: ' + error.message);
+                });
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-confirm').value;
+            
+            if (password !== confirmPassword) {
+                alert('Password tidak cocok!');
+                return;
+            }
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    return db.collection('users').doc(user.uid).set({
+                        name: name,
+                        email: email,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        role: 'user'
+                    });
+                })
+                .then(() => {
+                    alert('Registrasi berhasil!');
+                    hideModal('register-modal');
+                    showModal('login-modal');
+                })
+                .catch((error) => {
+                    alert('Registrasi gagal: ' + error.message);
+                });
+        }
+
+        function handleLogout() {
+            auth.signOut().then(() => {
+                alert('Logout berhasil!');
+                location.reload();
+            });
+        }
+
+        function loadCartItems() {
+            const user = auth.currentUser;
+            if (!user) {
+                document.getElementById('loading-cart').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('loading-cart').style.display = 'block';
+            document.getElementById('empty-cart').style.display = 'none';
+            
+            const userId = user.uid;
+            
+            // Get cart items
+            db.collection('carts')
+                .where('userId', '==', userId)
+                .get()
+                .then((cartSnapshot) => {
+                    document.getElementById('loading-cart').style.display = 'none';
+                    
+                    if (cartSnapshot.empty) {
+                        showEmptyCart();
+                        return;
+                    }
+                    
+                    // Get product details for each cart item
+                    const productPromises = [];
+                    const cartItems = [];
+                    
+                    cartSnapshot.forEach(doc => {
+                        const cartItem = doc.data();
+                        cartItem.cartId = doc.id;
+                        cartItems.push(cartItem);
+                        
+                        productPromises.push(
+                            db.collection('products').doc(cartItem.productId).get()
+                        );
+                    });
+                    
+                    return Promise.all(productPromises)
+                        .then((productSnapshots) => {
+                            displayCartItems(cartItems, productSnapshots);
+                        });
+                })
+                .catch((error) => {
+                    console.error('Error loading cart:', error);
+                    document.getElementById('loading-cart').style.display = 'none';
+                    document.getElementById('empty-cart').style.display = 'block';
+                    document.getElementById('empty-cart').innerHTML = `
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h3>Error Memuat Keranjang</h3>
+                        <p>Silakan refresh halaman</p>
+                    `;
+                });
+        }
+
+        function displayCartItems(cartItems, productSnapshots) {
+            const container = document.getElementById('cart-items-list');
+            container.innerHTML = '';
+            
+            if (cartItems.length === 0) {
+                showEmptyCart();
+                return;
+            }
+            
+            let subtotal = 0;
+            
+            cartItems.forEach((cartItem, index) => {
+                const productDoc = productSnapshots[index];
+                
+                if (!productDoc.exists) {
+                    return; // Skip if product doesn't exist
+                }
+                
+                const product = productDoc.data();
+                const quantity = cartItem.quantity || 1;
+                const price = product.price || 0;
+                const itemTotal = price * quantity;
+                subtotal += itemTotal;
+                
+                const cartItemDiv = document.createElement('div');
+                cartItemDiv.className = 'cart-item';
+                cartItemDiv.id = `cart-item-${cartItem.cartId}`;
+                
+                cartItemDiv.innerHTML = `
+                    <img src="${product.image || 'images/placeholder.jpg'}" 
+                         alt="${product.name}" 
+                         class="cart-item-image">
+                    
+                    <div class="cart-item-details">
+                        <h3 class="cart-item-title">${product.name}</h3>
+                        <div class="cart-item-price">Rp ${price.toLocaleString('id-ID')}</div>
+                        <div class="cart-item-stock">Stok: ${product.stock || 0}</div>
+                        
+                        <div class="cart-item-controls">
+                            <div class="quantity-control">
+                                <button class="quantity-btn decrease" 
+                                        data-cart-id="${cartItem.cartId}"
+                                        data-product-id="${cartItem.productId}">-</button>
+                                <input type="number" 
+                                       class="quantity-input" 
+                                       value="${quantity}" 
+                                       min="1" 
+                                       max="${product.stock || 10}"
+                                       data-cart-id="${cartItem.cartId}"
+                                       data-product-id="${cartItem.productId}">
+                                <button class="quantity-btn increase" 
+                                        data-cart-id="${cartItem.cartId}"
+                                        data-product-id="${cartItem.productId}">+</button>
+                            </div>
+                            
+                            <button class="remove-btn" 
+                                    data-cart-id="${cartItem.cartId}"
+                                    data-product-id="${cartItem.productId}">
+                                <i class="fas fa-trash"></i> Hapus
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: right; min-width: 100px;">
+                        <div style="font-weight: bold; color: #2c3e50; margin-bottom: 5px;">
+                            Subtotal
+                        </div>
+                        <div class="cart-item-price" style="font-size: 1.3rem;">
+                            Rp ${itemTotal.toLocaleString('id-ID')}
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(cartItemDiv);
+            });
+            
+            // Update cart count
+            updateCartCount(cartItems.length);
+            updateCartSummary(subtotal);
+            
+            // Add event listeners to buttons
+            setupCartItemListeners();
+            
+            // Show/hide mobile controls
+            if (window.innerWidth <= 768) {
+                document.getElementById('mobile-cart-controls').style.display = 'flex';
+            }
+        }
+
+        function setupCartItemListeners() {
+            // Quantity decrease buttons
+            document.querySelectorAll('.quantity-btn.decrease').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const cartId = this.getAttribute('data-cart-id');
+                    const productId = this.getAttribute('data-product-id');
+                    const input = this.parentElement.querySelector('.quantity-input');
+                    let quantity = parseInt(input.value) || 1;
+                    
+                    if (quantity > 1) {
+                        quantity--;
+                        updateCartItemQuantity(cartId, productId, quantity);
+                    }
+                });
+            });
+            
+            // Quantity increase buttons
+            document.querySelectorAll('.quantity-btn.increase').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const cartId = this.getAttribute('data-cart-id');
+                    const productId = this.getAttribute('data-product-id');
+                    const input = this.parentElement.querySelector('.quantity-input');
+                    const max = parseInt(input.getAttribute('max')) || 10;
+                    let quantity = parseInt(input.value) || 1;
+                    
+                    if (quantity < max) {
+                        quantity++;
+                        updateCartItemQuantity(cartId, productId, quantity);
+                    } else {
+                        alert(`Stok maksimal: ${max}`);
+                    }
+                });
+            });
+            
+            // Quantity input change
+            document.querySelectorAll('.quantity-input').forEach(input => {
+                input.addEventListener('change', function() {
+                    const cartId = this.getAttribute('data-cart-id');
+                    const productId = this.getAttribute('data-product-id');
+                    const max = parseInt(this.getAttribute('max')) || 10;
+                    let quantity = parseInt(this.value) || 1;
+                    
+                    if (quantity < 1) quantity = 1;
+                    if (quantity > max) {
+                        quantity = max;
+                        this.value = max;
+                        alert(`Stok maksimal: ${max}`);
+                    }
+                    
+                    updateCartItemQuantity(cartId, productId, quantity);
+                });
+            });
+            
+            // Remove buttons
+            document.querySelectorAll('.remove-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const cartId = this.getAttribute('data-cart-id');
+                    const productId = this.getAttribute('data-product-id');
+                    
+                    if (confirm('Hapus item dari keranjang?')) {
+                        removeCartItem(cartId, productId);
+                    }
+                });
+            });
+        }
+
+        function updateCartItemQuantity(cartId, productId, quantity) {
+            db.collection('carts').doc(cartId).update({
+                quantity: quantity,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            })
+            .then(() => {
+                // Reload cart items
+                loadCartItems();
+            })
+            .catch((error) => {
+                console.error('Error updating quantity:', error);
+                alert('Gagal mengupdate jumlah item');
+            });
+        }
+
+        function removeCartItem(cartId, productId) {
+            db.collection('carts').doc(cartId).delete()
+                .then(() => {
+                    // Remove from UI immediately
+                    const itemDiv = document.getElementById(`cart-item-${cartId}`);
+                    if (itemDiv) {
+                        itemDiv.remove();
+                    }
+                    
+                    // Reload to update totals
+                    loadCartItems();
+                    
+                    // Show empty cart if needed
+                    const container = document.getElementById('cart-items-list');
+                    if (container.children.length === 0) {
+                        showEmptyCart();
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error removing item:', error);
+                    alert('Gagal menghapus item dari keranjang');
+                });
+        }
+
+        function showEmptyCart() {
+            document.getElementById('empty-cart').style.display = 'block';
+            document.getElementById('cart-items-list').innerHTML = '';
+            document.getElementById('cart-count-text').textContent = '0 item';
+            
+            // Update summary to zero
+            updateCartSummary(0);
+            
+            // Disable checkout
+            document.getElementById('checkout-btn').disabled = true;
+            document.getElementById('mobile-checkout-btn').disabled = true;
+            
+            // Hide mobile controls
+            document.getElementById('mobile-cart-controls').style.display = 'none';
+        }
+
+        function updateCartCount(count) {
+            // Update cart count in navbar
+            document.querySelectorAll('.cart-count').forEach(el => {
+                el.textContent = count;
+            });
+            
+            // Update cart count text
+            document.getElementById('cart-count-text').textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
+        }
+
+        function updateCartSummary(subtotal) {
+            const shipping = 15000; // Flat rate shipping
+            const discount = 0; // No discount by default
+            const total = subtotal + shipping - discount;
+            
+            // Update amounts
+            document.getElementById('subtotal-amount').textContent = `Rp ${subtotal.toLocaleString('id-ID')}`;
+            document.getElementById('shipping-amount').textContent = `Rp ${shipping.toLocaleString('id-ID')}`;
+            document.getElementById('discount-amount').textContent = `Rp ${discount.toLocaleString('id-ID')}`;
+            document.getElementById('total-amount').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+            document.getElementById('mobile-total-amount').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+            
+            // Enable/disable checkout
+            const checkoutBtn = document.getElementById('checkout-btn');
+            const mobileCheckoutBtn = document.getElementById('mobile-checkout-btn');
+            
+            if (subtotal > 0) {
+                checkoutBtn.disabled = false;
+                mobileCheckoutBtn.disabled = false;
+            } else {
+                checkoutBtn.disabled = true;
+                mobileCheckoutBtn.disabled = true;
+            }
+        }
+    </script>
+</body>
+</html>

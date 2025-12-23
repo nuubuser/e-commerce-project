@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Commerce Store</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">E-Shop</a>
+            
+            <div class="search-box">
+                <input type="text" placeholder="Cari produk...">
+                <button><i class="fas fa-search"></i></button>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="index.html"><i class="fas fa-home"></i> Beranda</a>
+                <a href="cart.html"><i class="fas fa-shopping-cart"></i> Keranjang <span class="cart-count">0</span></a>
+                <a href="wishlist.html"><i class="fas fa-heart"></i> Wishlist</a>
+                <div class="dropdown">
+                    <a href="#" class="user-dropdown"><i class="fas fa-user"></i> Akun</a>
+                    <div class="dropdown-content">
+                        <a href="#" id="login-btn">Login</a>
+                        <a href="#" id="register-btn">Register</a>
+                        <a href="#" id="logout-btn" style="display:none;">Logout</a>
+                        <a href="order-tracking.html">Lacak Pesanan</a>
+                        <a href="admin-dashboard.html" id="admin-link" style="display:none;">Admin Dashboard</a>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="menu-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Belanja Online Mudah & Aman</h1>
+            <p>Temukan produk terbaik dengan harga terbaik</p>
+            <a href="#products" class="btn">Mulai Belanja</a>
+        </div>
+    </section>
+
+    <!-- Kategori -->
+    <section class="categories">
+        <h2>Kategori Produk</h2>
+        <div class="category-list">
+            <div class="category-item">Elektronik</div>
+            <div class="category-item">Fashion</div>
+            <div class="category-item">Rumah Tangga</div>
+            <div class="category-item">Olahraga</div>
+            <div class="category-item">Hobi</div>
+        </div>
+    </section>
+
+    <!-- Produk -->
+    <section class="products" id="products">
+        <h2>Produk Terbaru</h2>
+        <div class="product-grid" id="product-container">
+            <!-- Produk akan dimuat via JavaScript -->
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>E-Shop</h3>
+                <p>Platform belanja online terpercaya sejak 2023</p>
+            </div>
+            <div class="footer-section">
+                <h3>Kontak</h3>
+                <p>Email: support@eshop.com</p>
+                <p>Telepon: 021-1234567</p>
+            </div>
+            <div class="footer-section">
+                <h3>Metode Pembayaran</h3>
+                <div class="payment-methods">
+                    <i class="fas fa-qrcode"></i>
+                    <i class="fas fa-university"></i>
+                    <i class="fab fa-cc-visa"></i>
+                    <i class="fab fa-cc-mastercard"></i>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 E-Shop. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Modal Login -->
+    <div class="modal" id="login-modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Login</h2>
+            <form id="login-form">
+                <input type="email" id="login-email" placeholder="Email" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit" class="btn">Login</button>
+            </form>
+            <p>Belum punya akun? <a href="#" id="show-register">Daftar disini</a></p>
+        </div>
+    </div>
+
+    <!-- Modal Register -->
+    <div class="modal" id="register-modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Daftar Akun Baru</h2>
+            <form id="register-form">
+                <input type="text" id="register-name" placeholder="Nama Lengkap" required>
+                <input type="email" id="register-email" placeholder="Email" required>
+                <input type="password" id="register-password" placeholder="Password" required>
+                <input type="password" id="register-confirm" placeholder="Konfirmasi Password" required>
+                <button type="submit" class="btn">Daftar</button>
+            </form>
+            <p>Sudah punya akun? <a href="#" id="show-login">Login disini</a></p>
+        </div>
+    </div>
+
+    <script src="js/firebase-config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

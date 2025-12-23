@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout - E-Shop</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/responsive.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <style>
+        .checkout-container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 30px;
+        }
+        
+        @media (max-width: 768px) {
+            .checkout-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .checkout-steps {
+            display: flex;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .checkout-step {
+            flex: 1;
+            text-align: center;
+            padding: 10px 0;
+            position: relative;
+            color: #666;
+        }
+        
+        .checkout-step.active {
+            color: #3498db;
+            font-weight: bold;
+        }
+        
+        .checkout-step.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #3498db;
+        }
+        
+        .checkout-form-section {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .checkout-form-section h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        @media (max-width: 576px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .form-group textarea {
+            height: 80px;
+            resize: vertical;
+        }
+        
+        .payment-options {
+            margin-top: 20px;
+        }
+        
+        .payment-option {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .payment-option:hover {
+            border-color: #3498db;
+        }
+        
+        .payment-option.selected {
+            border-color: #3498db;
+            background: #f0f8ff;
+        }
+        
+        .payment-option-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .payment-icon {
+            font-size: 1.5rem;
+            color: #3498db;
+            margin-right: 10px;
+        }
+        
+        .payment-details {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+            display: none;
+        }
+        
+        .payment-details.show {
+            display: block;
+        }
+        
+        .qr-code-container {
+            text-align: center;
+            margin: 15px 0;
+        }
+        
+        .qr-code-placeholder {
+            width: 200px;
+            height: 200px;
+            background: #f5f5f5;
+            border: 1px dashed #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            color: #999;
+        }
+        
+        .bank-details {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        
+        .bank-detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        
+        .upload-proof {
+            margin-top: 20px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #3498db;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        
+        .upload-area:hover {
+            background: #f0f8ff;
+        }
+        
+        .upload-area i {
+            font-size: 3rem;
+            color: #3498db;
+            margin-bottom: 10px;
+        }
+        
+        .upload-preview {
+            max-width: 200px;
+            margin: 15px auto;
+        }
+        
+        .upload-preview img {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+        
+        .order-summary {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .order-items {
+            margin: 20px 0;
+        }
+        
+        .order-item {
+            display: flex;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .order-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .order-item-image {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-right: 15px;
+        }
+        
+        .order-item-details {
+            flex: 1;
+        }
+        
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: #666;
+        }
+        
+        .summary-row.total {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .summary-row.total .amount {
+            color: #e74c3c;
+        }
+        
+        .place-order-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1rem;
+            margin-top: 20px;
+        }
+        
+        .login-required {
+            text-align: center;
+            padding: 3rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .login-required i {
+            font-size: 3rem;
+            color: #3498db;
+            margin-bottom: 1rem;
+        }
+        
+        .loading-checkout {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+        
+        .loading-checkout i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            color: #3498db;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .checkout-success {
+            text-align: center;
+            padding: 3rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .checkout-success i {
+            font-size: 4rem;
+            color: #27ae60;
+            margin-bottom: 1rem;
+        }
+        
+        .order-id-display {
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-family: monospace;
+            font-size: 1.1rem;
+        }
+        
+        .checkout-error {
+            background: #ffeaea;
+            color: #e74c3c;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">E-Shop</a>
+            
+            <div class="nav-menu">
+                <a href="index.html"><i class="fas fa-home"></i> Beranda</a>
+                <a href="cart.html"><i class="fas fa-shopping-cart"></i> Keranjang <span class="cart-count">0</span></a>
+                <a href="checkout.html" class="active"><i class="fas fa-credit-card"></i> Checkout</a>
+                <div class="dropdown">
+                    <a href="#" class="user-dropdown"><i class="fas fa-user"></i> Akun</a>
+                    <div class="dropdown-content">
+                        <a href="#" id="login-btn">Login</a>
+                        <a href="#" id="register-btn">Register</a>
+                        <a href="#" id="logout-btn" style="display:none;">Logout</a>
+                        <a href="order-tracking.html">Lacak Pesanan</a>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="menu-toggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="checkout-container">
+        <!-- Left Column: Checkout Form -->
+        <div class="checkout-content">
+            <div class="checkout-steps">
+                <div class="checkout-step active">1. Informasi Pengiriman</div>
+                <div class="checkout-step">2. Metode Pembayaran</div>
+                <div class="checkout-step">3. Konfirmasi</div>
+            </div>
+            
+            <!-- Error Message -->
+            <div class="checkout-error" id="checkout-error">
+                <i class="fas fa-exclamation-triangle"></i> <span id="error-message"></span>
+            </div>
+            
+            <!-- Login Required -->
+            <div class="login-required" id="login-required" style="display: none;">
+                <i class="fas fa-user-lock"></i>
+                <h3>Login Diperlukan</h3>
+                <p>Silakan login untuk melanjutkan checkout</p>
+                <button class="btn" id="login-here-btn">Login di Sini</button>
+            </div>
+            
+            <!-- Loading -->
+            <div class="loading-checkout" id="loading-checkout">
+                <i class="fas fa-spinner"></i>
+                <p>Memuat data checkout...</p>
+            </div>
+            
+            <!-- Checkout Success -->
+            <div class="checkout-success" id="checkout-success">
+                <i class="fas fa-check-circle"></i>
+                <h2>Pesanan Berhasil!</h2>
+                <p>Terima kasih telah berbelanja di E-Shop</p>
+                <div class="order-id-display">
+                    Order ID: <span id="success-order-id"></span>
+                </div>
+                <p>Silakan lakukan pembayaran sesuai instruksi yang diberikan</p>
+                <p>Anda dapat melacak pesanan di halaman <a href="order-tracking.html">Lacak Pesanan</a></p>
+                <a href="index.html" class="btn" style="margin-top: 20px;">
+                    <i class="fas fa-home"></i> Kembali ke Beranda
+                </a>
+            </div>
+            
+            <!-- Checkout Form -->
+            <div id="checkout-form" style="display: none;">
+                <!-- Shipping Information -->
+                <div class="checkout-form-section">
+                    <h3><i class="fas fa-truck"></i> Informasi Pengiriman</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nama Lengkap *</label>
+                            <input type="text" id="shipping-name" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Nomor Telepon *</label>
+                            <input type="tel" id="shipping-phone" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Alamat Email *</label>
+                        <input type="email" id="shipping-email" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Alamat Lengkap *</label>
+                        <textarea id="shipping-address" required></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Kota *</label>
+                            <input type="text" id="shipping-city" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Kode Pos</label>
+                            <input type="text" id="shipping-postal">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Catatan Pengiriman (Opsional)</label>
+                        <textarea id="shipping-notes" placeholder="Contoh: Tinggal di rumah warna hijau, belakang masjid"></textarea>
+                    </div>
+                </div>
+                
+                <!-- Payment Method -->
+                <div class="checkout-form-section">
+                    <h3><i class="fas fa-credit-card"></i> Metode Pembayaran</h3>
+                    
+                    <div class="payment-options" id="payment-options">
+                        <!-- Payment options will be loaded here -->
+                        <div class="loading-payment">
+                            <i class="fas fa-spinner fa-spin"></i> Memuat metode pembayaran...
+                        </div>
+                    </div>
+                    
+                    <!-- Payment Proof Upload -->
+                    <div class="upload-proof" id="payment-proof-section" style="display: none;">
+                        <h4><i class="fas fa-upload"></i> Upload Bukti Pembayaran</h4>
+                        <p>Silakan upload bukti transfer atau screenshot pembayaran</p>
+                        
+                        <div class="upload-area" id="upload-area">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Klik atau drop file disini</p>
+                            <p style="font-size: 0.9rem; color: #666;">Format: JPG, PNG, PDF (max 2MB)</p>
+                        </div>
+                        
+                        <input type="file" id="payment-proof-file" accept="image/*,.pdf" style="display: none;">
+                        
+                        <div class="upload-preview" id="payment-proof-preview">
+                            <img src="" alt="Payment Proof Preview">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Nama Pengirim (jika berbeda)</label>
+                            <input type="text" id="payment-sender-name" placeholder="Nama pemilik rekening yang transfer">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Tanggal Transfer</label>
+                            <input type="date" id="payment-date">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Order Review -->
+                <div class="checkout-form-section">
+                    <h3><i class="fas fa-clipboard-check"></i> Review Pesanan</h3>
+                    
+                    <div id="review-order-items">
+                        <!-- Order items will be loaded here -->
+                    </div>
+                    
+                    <div style="text-align: right; margin-top: 20px;">
+                        <button class="btn place-order-btn" id="place-order-btn">
+                            <i class="fas fa-check"></i> Buat Pesanan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column: Order Summary -->
+        <div class="order-summary">
+            <h3><i class="fas fa-shopping-bag"></i> Ringkasan Pesanan</h3>
+            
+            <div id="order-summary-items">
+                <!-- Order items will be loaded here -->
+            </div>
+            
+            <div class="summary-row">
+                <span>Subtotal</span>
+                <span id="summary-subtotal">Rp 0</span>
+            </div>
+            
+            <div class="summary-row">
+                <span>Biaya Pengiriman</span>
+                <span id="summary-shipping">Rp 0</span>
+            </div>
+            
+            <div class="summary-row">
+                <span>Diskon</span>
+                <span id="summary-discount">Rp 0</span>
+            </div>
+            
+            <div class="summary-row total">
+                <span>Total</span>
+                <span class="amount" id="summary-total">Rp 0</span>
+            </div>
+            
+            <div style="margin-top: 20px; font-size: 0.9rem; color: #666;">
+                <p><i class="fas fa-info-circle"></i> Dengan membuat pesanan, Anda menyetujui syarat dan ketentuan kami.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>E-Shop</h3>
+                <p>Platform belanja online terpercaya</p>
+            </div>
+            <div class="footer-section">
+                <h3>Layanan Pelanggan</h3>
+                <p>Email: support@eshop.com</p>
+                <p>Telepon: 021-1234567</p>
+            </div>
+            <div class="footer-section">
+                <h3>Pembayaran Aman</h3>
+                <div class="payment-methods">
+                    <i class="fas fa-qrcode"></i>
+                    <i class="fas fa-university"></i>
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2023 E-Shop. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Modal Login -->
+    <div class="modal" id="login-modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Login</h2>
+            <form id="login-form">
+                <input type="email" id="login-email" placeholder="Email" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit" class="btn">Login</button>
+            </form>
+            <p>Belum punya akun? <a href="#" id="show-register">Daftar disini</a></p>
+        </div>
+    </div>
+
+    <!-- Modal Register -->
+    <div class="modal" id="register-modal">
+        <div class="modal-content">
+            <span class="close-modal">&times;</span>
+            <h2>Daftar Akun Baru</h2>
+            <form id="register-form">
+                <input type="text" id="register-name" placeholder="Nama Lengkap" required>
+                <input type="email" id="register-email" placeholder="Email" required>
+                <input type="password" id="register-password" placeholder="Password" required>
+                <input type="password" id="register-confirm" placeholder="Konfirmasi Password" required>
+                <button type="submit" class="btn">Daftar</button>
+            </form>
+            <p>Sudah punya akun? <a href="#" id="show-login">Login disini</a></p>
+        </div>
+    </div>
+
+    <script src="js/firebase-config.js"></script>
+    <script>
+        // Inisialisasi
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+            setupEventListeners();
+            loadCheckoutData();
+        });
+
+        // Global variables
+        let cartItems = [];
+        let paymentMethods = [];
+        let selectedPaymentMethod = null;
+        let paymentProofFile = null;
+
+        function checkAuthStatus() {
+            auth.onAuthStateChanged((user) => {
+                const loginBtn = document.getElementById('login-btn');
+                const registerBtn = document.getElementById('register-btn');
+                const logoutBtn = document.getElementById('logout-btn');
+                const loginRequired = document.getElementById('login-required');
+                const checkoutForm = document.getElementById('checkout-form');
+                
+                if (user) {
+                    // User logged in
+                    if (loginBtn) loginBtn.style.display = 'none';
+                    if (registerBtn) registerBtn.style.display = 'none';
+                    if (logoutBtn) logoutBtn.style.display = 'block';
+                    
+                    // Hide login required, show checkout form
+                    if (loginRequired) loginRequired.style.display = 'none';
+                    if (checkoutForm) checkoutForm.style.display = 'block';
+                    
+                    // Load user data
+                    loadUserData(user);
+                    
+                } else {
+                    // User not logged in
+                    if (loginBtn) loginBtn.style.display = 'block';
+                    if (registerBtn) registerBtn.style.display = 'block';
+                    if (logoutBtn) logoutBtn.style.display = 'none';
+                    
+                    // Show login required, hide checkout form
+                    if (loginRequired) loginRequired.style.display = 'block';
+                    if (checkoutForm) checkoutForm.style.display = 'none';
+                    document.getElementById('loading-checkout').style.display = 'none';
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            // Login/Register modals
+            const loginBtn = document.getElementById('login-btn');
+            const registerBtn = document.getElementById('register-btn');
+            const loginHereBtn = document.getElementById('login-here-btn');
+            const showRegister = document.getElementById('show-register');
+            const showLogin = document.getElementById('show-login');
+            const closeModals = document.querySelectorAll('.close-modal');
+            const modals = document.querySelectorAll('.modal');
+            
+            if (loginBtn) loginBtn.addEventListener('click', () => showModal('login-modal'));
+            if (registerBtn) registerBtn.addEventListener('click', () => showModal('register-modal'));
+            if (loginHereBtn) loginHereBtn.addEventListener('click', () => showModal('login-modal'));
+            
+            if (showRegister) showRegister.addEventListener('click', (e) => {
+                e.preventDefault();
+                hideModal('login-modal');
+                showModal('register-modal');
+            });
+            
+            if (showLogin) showLogin.addEventListener('click', (e) => {
+                e.preventDefault();
+                hideModal('register-modal');
+                showModal('login-modal');
+            });
+            
+            closeModals.forEach(closeBtn => {
+                closeBtn.addEventListener('click', function() {
+                    this.closest('.modal').style.display = 'none';
+                });
+            });
+            
+            modals.forEach(modal => {
+                modal.addEventListener('click', function(e) {
+                    if (e.target === this) {
+                        this.style.display = 'none';
+                    }
+                });
+            });
+            
+            // Login form
+            const loginForm = document.getElementById('login-form');
+            if (loginForm) {
+                loginForm.addEventListener('submit', handleLogin);
+            }
+            
+            // Register form
+            const registerForm = document.getElementById('register-form');
+            if (registerForm) {
+                registerForm.addEventListener('submit', handleRegister);
+            }
+            
+            // Logout
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', handleLogout);
+            }
+            
+            // Place order button
+            const placeOrderBtn = document.getElementById('place-order-btn');
+            if (placeOrderBtn) {
+                placeOrderBtn.addEventListener('click', placeOrder);
+            }
+            
+            // File upload
+            const uploadArea = document.getElementById('upload-area');
+            const paymentProofFileInput = document.getElementById('payment-proof-file');
+            
+            if (uploadArea && paymentProofFileInput) {
+                uploadArea.addEventListener('click', () => {
+                    paymentProofFileInput.click();
+                });
+                
+                paymentProofFileInput.addEventListener('change', handleFileUpload);
+            }
+            
+            // Menu toggle mobile
+            const menuToggle = document.querySelector('.menu-toggle');
+            if (menuToggle) {
+                menuToggle.addEventListener('click', function() {
+                    document.querySelector('.nav-menu').classList.toggle('active');
+                });
+            }
+        }
+
+        function showModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function hideModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'none';
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            auth.signInWithEmailAndPassword(email, password)
+                .then(() => {
+                    alert('Login berhasil!');
+                    hideModal('login-modal');
+                    checkAuthStatus();
+                })
+                .catch((error) => {
+                    alert('Login gagal: ' + error.message);
+                });
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const confirmPassword = document.getElementById('register-confirm').value;
+            
+            if (password !== confirmPassword) {
+                alert('Password tidak cocok!');
+                return;
+            }
+            
+            auth.createUserWithEmailAndPassword(email, password)
+                .then((userCredential) => {
+                    const user = userCredential.user;
+                    return db.collection('users').doc(user.uid).set({
+                        name: name,
+                        email: email,
+                        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                        role: 'user'
+                    });
+                })
+                .then(() => {
+                    alert('Registrasi berhasil!');
+                    hideModal('register-modal');
+                    showModal('login-modal');
+                })
+                .catch((error) => {
+                    alert('Registrasi gagal: ' + error.message);
+                });
+        }
+
+        function handleLogout() {
+            auth.signOut().then(() => {
+                alert('Logout berhasil!');
+                location.reload();
+            });
+        }
+
+        function loadUserData(user) {
+            // Load user data from Firestore
+            db.collection('users').doc(user.uid).get()
+                .then((doc) => {
+                    if (doc.exists) {
+                        const userData = doc.data();
+                        
+                        // Pre-fill shipping form
+                        document.getElementById('shipping-name').value = userData.name || '';
+                        document.getElementById('shipping-email').value = userData.email || '';
+                        document.getElementById('shipping-phone').value = userData.phone || '';
+                        document.getElementById('shipping-address').value = userData.address || '';
+                        document.getElementById('shipping-city').value = userData.city || '';
+                    }
+                })
+                .catch((error) => {
+                    console.error('Error loading user data:', error);
+                });
+        }
+
+        function loadCheckoutData() {
+            const user = auth.currentUser;
+            if (!user) return;
+            
+            document.getElementById('loading-checkout').style.display = 'block';
+            
+            // Load cart items
+            loadCartItems(user.uid)
+                .then(() => {
+                    // Load payment methods
+                    return loadPaymentMethods();
+                })
+                .then(() => {
+                    document.getElementById('loading-checkout').style.display = 'none';
+                })
+                .catch((error) => {
+                    console.error('Error loading checkout data:', error);
+                    document.getElementById('loading-checkout').style.display = 'none';
+                    showError('Gagal memuat data checkout. Silakan refresh halaman.');
+                });
+        }
+
+        function loadCartItems(userId) {
+            return new Promise((resolve, reject) => {
+                db.collection('carts')
+                    .where('userId', '==', userId)
+                    .get()
+                    .then((cartSnapshot) => {
+                        if (cartSnapshot.empty) {
+                            showError('Keranjang Anda kosong. Silakan tambahkan produk terlebih dahulu.');
+                            resolve();
+                            return;
+                        }
+                        
+                        const productPromises = [];
+                        cartItems = [];
+                        
+                        cartSnapshot.forEach(doc => {
+                            const cartItem = doc.data();
+                            cartItem.cartId = doc.id;
+                            cartItems.push(cartItem);
+                            
+                            productPromises.push(
+                                db.collection('products').doc(cartItem.productId).get()
+                            );
+                        });
+                        
+                        Promise.all(productPromises)
+                            .then((productSnapshots) => {
+                                // Combine cart items with product data
+                                const itemsWithDetails = cartItems.map((cartItem, index) => {
+                                    const productDoc = productSnapshots[index];
+                                    if (!productDoc.exists) return null;
+                                    
+                                    const product = productDoc.data();
+                                    return {
+                                        ...cartItem,
+                                        product: product
+                                    };
+                                }).filter(item => item !== null);
+                                
+                                cartItems = itemsWithDetails;
+                                
+                                // Display order items
+                                displayOrderItems();
+                                displayOrderSummary();
+                                
+                                resolve();
+                            })
+                            .catch(reject);
+                    })
+                    .catch(reject);
+            });
+        }
+
+        function loadPaymentMethods() {
+            return new Promise((resolve, reject) => {
+                db.collection('payment_methods')
+                    .where('isActive', '==', true)
+                    .get()
+                    .then((snapshot) => {
+                        paymentMethods = [];
+                        
+                        snapshot.forEach(doc => {
+                            const method = doc.data();
+                            method.id = doc.id;
+                            paymentMethods.push(method);
+                        });
+                        
+                        displayPaymentMethods();
+                        resolve();
+                    })
+                    .catch(reject);
+            });
+        }
+
+        function displayOrderItems() {
+            const reviewContainer = document.getElementById('review-order-items');
+            const summaryContainer = document.getElementById('order-summary-items');
+            
+            reviewContainer.innerHTML = '';
+            summaryContainer.innerHTML = '';
+            
+            if (cartItems.length === 0) {
+                reviewContainer.innerHTML = '<p>Tidak ada item dalam keranjang.</p>';
+                summaryContainer.innerHTML = '<p>Tidak ada item.</p>';
+                return;
+            }
+            
+            // For review section (detailed)
+            cartItems.forEach(item => {
+                const quantity = item.quantity || 1;
+                const price = item.product.price || 0;
+                const itemTotal = price * quantity;
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'order-item';
+                
+                itemDiv.innerHTML = `
+                    <img src="${item.product.image || 'images/placeholder.jpg'}" 
+                         alt="${item.product.name}" 
+                         class="order-item-image">
+                    <div class="order-item-details">
+                        <h4>${item.product.name}</h4>
+                        <p>Rp ${price.toLocaleString('id-ID')} x ${quantity}</p>
+                        <p><strong>Subtotal: Rp ${itemTotal.toLocaleString('id-ID')}</strong></p>
+                    </div>
+                `;
+                
+                reviewContainer.appendChild(itemDiv);
+            });
+            
+            // For summary section (simple)
+            cartItems.forEach(item => {
+                const quantity = item.quantity || 1;
+                const price = item.product.price || 0;
+                const itemTotal = price * quantity;
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'order-item';
+                
+                itemDiv.innerHTML = `
+                    <img src="${item.product.image || 'images/placeholder.jpg'}" 
+                         alt="${item.product.name}" 
+                         class="order-item-image">
+                    <div class="order-item-details">
+                        <h4 style="font-size: 0.9rem; margin-bottom: 5px;">${item.product.name}</h4>
+                        <p style="font-size: 0.8rem; color: #666;">${quantity} x Rp ${price.toLocaleString('id-ID')}</p>
+                    </div>
+                    <div style="font-weight: bold;">
+                        Rp ${itemTotal.toLocaleString('id-ID')}
+                    </div>
+                `;
+                
+                summaryContainer.appendChild(itemDiv);
+            });
+        }
+
+        function displayOrderSummary() {
+            let subtotal = 0;
+            
+            cartItems.forEach(item => {
+                const quantity = item.quantity || 1;
+                const price = item.product.price || 0;
+                subtotal += price * quantity;
+            });
+            
+            const shipping = 15000;
+            const discount = 0;
+            const total = subtotal + shipping - discount;
+            
+            document.getElementById('summary-subtotal').textContent = `Rp ${subtotal.toLocaleString('id-ID')}`;
+            document.getElementById('summary-shipping').textContent = `Rp ${shipping.toLocaleString('id-ID')}`;
+            document.getElementById('summary-discount').textContent = `Rp ${discount.toLocaleString('id-ID')}`;
+            document.getElementById('summary-total').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+        }
+
+        function displayPaymentMethods() {
+            const container = document.getElementById('payment-options');
+            container.innerHTML = '';
+            
+            if (paymentMethods.length === 0) {
+                container.innerHTML = '<p>Tidak ada metode pembayaran tersedia. Silakan hubungi admin.</p>';
+                return;
+            }
+            
+            paymentMethods.forEach(method => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'payment-option';
+                optionDiv.dataset.methodId = method.id;
+                
+                let icon = 'fa-credit-card';
+                if (method.type === 'bank') icon = 'fa-university';
+                if (method.type === 'qris') icon = 'fa-qrcode';
+                if (method.type === 'ewallet') icon = 'fa-wallet';
+                
+                optionDiv.innerHTML = `
+                    <div class="payment-option-header">
+                        <div>
+                            <i class="fas ${icon} payment-icon"></i>
+                            <span style="font-weight: bold;">${method.name}</span>
+                        </div>
+                        <input type="radio" name="payment-method" value="${method.id}" style="transform: scale(1.2);">
+                    </div>
+                    <div class="payment-details" id="details-${method.id}">
+                        <!-- Payment details will be loaded when selected -->
+                    </div>
+                `;
+                
+                container.appendChild(optionDiv);
+                
+                // Add click event
+                optionDiv.addEventListener('click', function(e) {
+                    if (e.target.type === 'radio') return;
+                    
+                    // Select this payment method
+                    selectPaymentMethod(method.id);
+                });
+            });
+            
+            // Select first payment method by default
+            if (paymentMethods.length > 0) {
+                selectPaymentMethod(paymentMethods[0].id);
+            }
+        }
+
+        function selectPaymentMethod(methodId) {
+            // Update radio button
+            document.querySelector(`input[value="${methodId}"]`).checked = true;
+            
+            // Remove selected class from all options
+            document.querySelectorAll('.payment-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            // Add selected class to chosen option
+            const selectedOption = document.querySelector(`[data-method-id="${methodId}"]`);
+            selectedOption.classList.add('selected');
+            
+            // Find the method
+            selectedPaymentMethod = paymentMethods.find(m => m.id === methodId);
+            
+            // Show payment details
+            document.querySelectorAll('.payment-details').forEach(details => {
+                details.classList.remove('show');
+            });
+            
+            const detailsDiv = document.getElementById(`details-${methodId}`);
+            detailsDiv.classList.add('show');
+            
+            // Load payment details based on type
+            if (selectedPaymentMethod.type === 'bank') {
+                detailsDiv.innerHTML = `
+                    <div class="bank-details">
+                        <div class="bank-detail-row">
+                            <span>Nama Bank:</span>
+                            <span><strong>${selectedPaymentMethod.name}</strong></span>
+                        </div>
+                        <div class="bank-detail-row">
+                            <span>Nomor Rekening:</span>
+                            <span><strong>${selectedPaymentMethod.account}</strong></span>
+                        </div>
+                        <div class="bank-detail-row">
+                            <span>Atas Nama:</span>
+                            <span><strong>${selectedPaymentMethod.accountName || '-'}</strong></span>
+                        </div>
+                        <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">
+                            <i class="fas fa-info-circle"></i> Transfer sesuai nominal total pesanan
+                        </p>
+                    </div>
+                `;
+            } else if (selectedPaymentMethod.type === 'qris') {
+                detailsDiv.innerHTML = `
+                    <div class="qr-code-container">
+                        <div class="qr-code-placeholder" id="qr-code-placeholder">
+                            <div>
+                                <i class="fas fa-qrcode fa-3x" style="color: #ddd; margin-bottom: 10px;"></i>
+                                <p>QR Code akan ditampilkan disini</p>
+                            </div>
+                        </div>
+                        <p style="margin-top: 10px; font-size: 0.9rem; color: #666;">
+                            <i class="fas fa-info-circle"></i> Scan QR code dengan aplikasi mobile banking/e-wallet Anda
+                        </p>
+                    </div>
+                `;
+                
+                // Load QR code if available
+                if (selectedPaymentMethod.qrCode) {
+                    const qrPlaceholder = document.getElementById('qr-code-placeholder');
+                    qrPlaceholder.innerHTML = `
+                        <img src="${selectedPaymentMethod.qrCode}" alt="QR Code" style="max-width: 100%;">
+                        <p style="margin-top: 10px; font-size: 0.9rem;">Scan untuk membayar</p>
+                    `;
+                }
+            }
+            
+            // Show payment proof upload section
+            document.getElementById('payment-proof-section').style.display = 'block';
+        }
+
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            // Check file size (max 2MB)
+            if (file.size > 2 * 1024 * 1024) {
+                alert('File terlalu besar! Maksimal 2MB.');
+                return;
+            }
+            
+            // Check file type
+            const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+            if (!validTypes.includes(file.type)) {
+                alert('Format file tidak didukung! Gunakan JPG, PNG, atau PDF.');
+                return;
+            }
+            
+            paymentProofFile = file;
+            
+            // Show preview for images
+            if (file.type.includes('image')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('payment-proof-preview');
+                    preview.innerHTML = `<img src="${e.target.result}" alt="Payment Proof Preview">`;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                // For PDF, show file name
+                const preview = document.getElementById('payment-proof-preview');
+                preview.innerHTML = `<p><i class="fas fa-file-pdf"></i> ${file.name}</p>`;
+                preview.style.display = 'block';
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('checkout-error');
+            document.getElementById('error-message').textContent = message;
+            errorDiv.style.display = 'block';
+            
+            // Scroll to error
+            errorDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function hideError() {
+            document.getElementById('checkout-error').style.display = 'none';
+        }
+
+        function placeOrder() {
+            // Validate form
+            if (!validateForm()) {
+                return;
+            }
+            
+            // Validate payment proof for non-cash payments
+            if (!selectedPaymentMethod) {
+                showError('Pilih metode pembayaran terlebih dahulu.');
+                return;
+            }
+            
+            if (!paymentProofFile && selectedPaymentMethod.type !== 'cash') {
+                showError('Upload bukti pembayaran terlebih dahulu.');
+                return;
+            }
+            
+            // Disable button and show loading
+            const btn = document.getElementById('place-order-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+            
+            // Get form data
+            const orderData = {
+                userId: auth.currentUser.uid,
+                customerName: document.getElementById('shipping-name').value,
+                customerPhone: document.getElementById('shipping-phone').value,
+                customerEmail: document.getElementById('shipping-email').value,
+                shippingAddress: document.getElementById('shipping-address').value,
+                shippingCity: document.getElementById('shipping-city').value,
+                shippingPostal: document.getElementById('shipping-postal').value,
+                shippingNotes: document.getElementById('shipping-notes').value,
+                paymentMethod: selectedPaymentMethod.name,
+                paymentMethodType: selectedPaymentMethod.type,
+                status: 'pending',
+                items: cartItems.map(item => ({
+                    productId: item.productId,
+                    name: item.product.name,
+                    price: item.product.price,
+                    quantity: item.quantity,
+                    image: item.product.image
+                })),
+                subtotal: calculateSubtotal(),
+                shipping: 15000,
+                discount: 0,
+                total: calculateTotal(),
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+            
+            // Upload payment proof if exists
+            if (paymentProofFile) {
+                uploadPaymentProof(paymentProofFile)
+                    .then((proofUrl) => {
+                        orderData.paymentProof = proofUrl;
+                        orderData.paymentSenderName = document.getElementById('payment-sender-name').value || '';
+                        orderData.paymentDate = document.getElementById('payment-date').value || new Date().toISOString().split('T')[0];
+                        
+                        return createOrder(orderData);
+                    })
+                    .then(() => {
+                        // Clear cart after successful order
+                        clearCart();
+                    })
+                    .catch((error) => {
+                        console.error('Error placing order:', error);
+                        showError('Gagal membuat pesanan: ' + error.message);
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-check"></i> Buat Pesanan';
+                    });
+            } else {
+                createOrder(orderData)
+                    .then(() => {
+                        clearCart();
+                    })
+                    .catch((error) => {
+                        console.error('Error placing order:', error);
+                        showError('Gagal membuat pesanan: ' + error.message);
+                        btn.disabled = false;
+                        btn.innerHTML = '<i class="fas fa-check"></i> Buat Pesanan';
+                    });
+            }
+        }
+
+        function validateForm() {
+            const requiredFields = [
+                'shipping-name',
+                'shipping-phone',
+                'shipping-email',
+                'shipping-address',
+                'shipping-city'
+            ];
+            
+            for (const fieldId of requiredFields) {
+                const field = document.getElementById(fieldId);
+                if (!field.value.trim()) {
+                    showError(`Harap isi ${field.previousElementSibling.textContent}`);
+                    field.focus();
+                    return false;
+                }
+            }
+            
+            // Validate email
+            const email = document.getElementById('shipping-email').value;
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                showError('Format email tidak valid');
+                return false;
+            }
+            
+            // Validate phone
+            const phone = document.getElementById('shipping-phone').value;
+            const phoneRegex = /^[\d\s\+\-\(\)]{10,}$/;
+            if (!phoneRegex.test(phone)) {
+                showError('Format nomor telepon tidak valid');
+                return false;
+            }
+            
+            return true;
+        }
+
+        function calculateSubtotal() {
+            return cartItems.reduce((total, item) => {
+                return total + (item.product.price * item.quantity);
+            }, 0);
+        }
+
+        function calculateTotal() {
+            return calculateSubtotal() + 15000; // subtotal + shipping
+        }
+
+        function uploadPaymentProof(file) {
+            return new Promise((resolve, reject) => {
+                const storageRef = storage.ref('payment_proofs/' + Date.now() + '_' + file.name);
+                
+                storageRef.put(file)
+                    .then((snapshot) => {
+                        return snapshot.ref.getDownloadURL();
+                    })
+                    .then((downloadURL) => {
+                        resolve(downloadURL);
+                    })
+                    .catch(reject);
+            });
+        }
+
+        function createOrder(orderData) {
+            return new Promise((resolve, reject) => {
+                db.collection('orders').add(orderData)
+                    .then((docRef) => {
+                        // Show success message
+                        showOrderSuccess(docRef.id);
+                        resolve();
+                    })
+                    .catch(reject);
+            });
+        }
+
+        function clearCart() {
+            const user = auth.currentUser;
+            if (!user) return;
+            
+            // Delete all cart items for this user
+            db.collection('carts')
+                .where('userId', '==', user.uid)
+                .get()
+                .then((snapshot) => {
+                    const deletePromises = [];
+                    snapshot.forEach(doc => {
+                        deletePromises.push(doc.ref.delete());
+                    });
+                    
+                    return Promise.all(deletePromises);
+                })
+                .then(() => {
+                    console.log('Cart cleared successfully');
+                })
+                .catch((error) => {
+                    console.error('Error clearing cart:', error);
+                });
+        }
+
+        function showOrderSuccess(orderId) {
+            // Hide checkout form, show success message
+            document.getElementById('checkout-form').style.display = 'none';
+            document.getElementById('checkout-success').style.display = 'block';
+            document.getElementById('success-order-id').textContent = orderId;
+            
+            // Update cart count in navbar
+            document.querySelectorAll('.cart-count').forEach(el => {
+                el.textContent = '0';
+            });
+        }
+    </script>
+</body>
+</html>
